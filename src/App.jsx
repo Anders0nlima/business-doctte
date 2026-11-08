@@ -8,6 +8,7 @@ import DashboardPage from './pages/DashboardPage';
 import UnifiedInboxPage from './pages/UnifiedInboxPage';
 import MarketingHubPage from './pages/MarketingHubPage';
 import FinancialDREPage from './pages/FinancialDREPage';
+import CrossClinicHubPage from './pages/CrossClinicHubPage';
 import SettingsAssetsPage from './pages/SettingsAssetsPage';
 import SettingsMembersPage from './pages/SettingsMembersPage';
 import OnboardingPage from './pages/OnboardingPage';
@@ -73,6 +74,7 @@ export default function App() {
               <Route path="inbox" element={<UnifiedInboxPage />} />
               <Route path="marketing" element={<MarketingHubPage />} />
               <Route path="dre" element={<FinancialDREPage />} />
+              <Route path="cross-clinic" element={<CrossClinicHubPage />} />
               <Route path="settings/assets" element={<SettingsAssetsPage />} />
               <Route path="settings/members" element={<SettingsMembersPage />} />
             </Route>

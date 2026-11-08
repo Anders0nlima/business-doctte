@@ -214,11 +214,33 @@ ALTER TABLE public.business_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.business_clinic_assets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.business_member_asset_permissions ENABLE ROW LEVEL SECURITY;
 
--- Políticas de RLS básicas: membros do business podem ler e donos/admins podem alterar
+-- Funções SECURITY DEFINER para quebrar a recursão mútua do RLS
+CREATE OR REPLACE FUNCTION public.get_user_business_ids()
+RETURNS SETOF UUID
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+  SELECT business_id FROM public.business_members WHERE user_id = auth.uid() AND is_active = true;
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_user_admin_business_ids()
+RETURNS SETOF UUID
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+  SELECT business_id FROM public.business_members
+  WHERE user_id = auth.uid() AND business_role IN ('business_owner', 'business_admin') AND is_active = true;
+$$;
+
+-- Políticas de RLS básicas
 CREATE POLICY "Membros podem ver sua organização"
   ON public.business_organizations FOR SELECT
   USING (
-    id IN (SELECT business_id FROM public.business_members WHERE user_id = auth.uid() AND is_active = true)
+    id IN (SELECT public.get_user_business_ids())
     OR owner_user_id = auth.uid()
   );
 
@@ -229,31 +251,26 @@ CREATE POLICY "Owners podem atualizar sua organização"
 CREATE POLICY "Membros podem ver membros da mesma organização"
   ON public.business_members FOR SELECT
   USING (
-    business_id IN (SELECT business_id FROM public.business_members WHERE user_id = auth.uid() AND is_active = true)
+    user_id = auth.uid()
+    OR business_id IN (SELECT public.get_user_business_ids())
   );
 
 CREATE POLICY "Admins podem gerenciar membros"
   ON public.business_members FOR ALL
   USING (
-    business_id IN (
-      SELECT business_id FROM public.business_members
-      WHERE user_id = auth.uid() AND business_role IN ('business_owner', 'business_admin') AND is_active = true
-    )
+    business_id IN (SELECT public.get_user_admin_business_ids())
   );
 
 CREATE POLICY "Membros podem ver ativos da organização"
   ON public.business_clinic_assets FOR SELECT
   USING (
-    business_id IN (SELECT business_id FROM public.business_members WHERE user_id = auth.uid() AND is_active = true)
+    business_id IN (SELECT public.get_user_business_ids())
   );
 
 CREATE POLICY "Admins podem gerenciar ativos da organização"
   ON public.business_clinic_assets FOR ALL
   USING (
-    business_id IN (
-      SELECT business_id FROM public.business_members
-      WHERE user_id = auth.uid() AND business_role IN ('business_owner', 'business_admin') AND is_active = true
-    )
+    business_id IN (SELECT public.get_user_admin_business_ids())
   );
 
 CREATE POLICY "Membros podem ver permissoes por ativo"
@@ -261,6 +278,6 @@ CREATE POLICY "Membros podem ver permissoes por ativo"
   USING (
     business_member_id IN (
       SELECT id FROM public.business_members
-      WHERE business_id IN (SELECT business_id FROM public.business_members WHERE user_id = auth.uid() AND is_active = true)
+      WHERE user_id = auth.uid() OR business_id IN (SELECT public.get_user_business_ids())
     )
   );

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useBusinessAuth } from '../contexts/BusinessAuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Plus, ShieldCheck, ArrowRight } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { Building2, Plus, ShieldCheck, ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function OnboardingPage() {
@@ -18,9 +19,54 @@ export default function OnboardingPage() {
   const [primaryNiche, setPrimaryNiche] = useState('multidisciplinar');
   const [createdOrg, setCreatedOrg] = useState(null);
 
-  // Step 2: First Clinic Link
+  // Step 2: First Clinic Link & Auto-Detection
   const [clinicIdentifier, setClinicIdentifier] = useState('');
   const [clinicPin, setClinicPin] = useState('');
+  const [ownedClinics, setOwnedClinics] = useState([]);
+  const [loadingOwned, setLoadingOwned] = useState(false);
+
+  useEffect(() => {
+    async function loadOwnedClinics() {
+      if (step === 2) {
+        setLoadingOwned(true);
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const { data } = await supabase
+              .from('clinic_members')
+              .select(`
+                clinic_id,
+                role,
+                clinics:clinic_id (
+                  id,
+                  name,
+                  short_code,
+                  business_connection_pin
+                )
+              `)
+              .eq('user_id', user.id)
+              .in('role', ['owner', 'admin']);
+
+            if (data && data.length > 0) {
+              const list = data.map((d) => ({
+                ...(d.clinics || {}),
+                role: d.role,
+              })).filter((c) => Boolean(c.name));
+              setOwnedClinics(list);
+              if (list.length > 0 && !clinicIdentifier) {
+                setClinicIdentifier(list[0].short_code || list[0].id);
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('Erro ao auto-detectar clínicas do usuário:', err);
+        } finally {
+          setLoadingOwned(false);
+        }
+      }
+    }
+    loadOwnedClinics();
+  }, [step]);
 
   const handleCreateOrg = async (e) => {
     e.preventDefault();
@@ -176,6 +222,43 @@ export default function OnboardingPage() {
                 Insira o Doctte ID (`DOC-XXXXXX`) da clínica e o PIN de Pareamento para liberar dados em tempo real.
               </p>
             </div>
+
+            {ownedClinics.length > 0 && (
+              <div className="bg-blue-50 border border-blue-200 rounded p-3 text-xs space-y-2">
+                <div className="font-semibold text-blue-900 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span>Clínicas encontradas na sua conta CRM:</span>
+                </div>
+                <div className="space-y-1.5">
+                  {ownedClinics.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between bg-white p-2 rounded border border-blue-100 hover:border-blue-300 transition-colors"
+                    >
+                      <div className="truncate mr-2">
+                        <span className="font-semibold text-slate-800">{c.name}</span>
+                        <span className="ml-1.5 font-mono text-[10px] text-slate-500">
+                          [{c.short_code || c.id?.substring(0, 8)}]
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setClinicIdentifier(c.short_code || c.id);
+                          toast.info(`Clínica ${c.name} selecionada!`);
+                        }}
+                        className="px-2.5 py-1 bg-slate-900 text-white rounded text-[10px] font-semibold hover:bg-slate-800 shrink-0"
+                      >
+                        Selecionar
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[10px] text-blue-700">
+                  Como você é proprietário desta clínica, o PIN é preenchido ou validado automaticamente pelo banco.
+                </p>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">

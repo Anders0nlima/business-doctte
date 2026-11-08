@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useBusinessAuth } from '../../contexts/BusinessAuthContext';
-import { X, Building2, KeyRound, ShieldCheck, HelpCircle } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+import { X, Building2, KeyRound, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { formatShortCode, isValidShortCode, isValidConnectionPin } from '../../utils/multiClinicHelpers';
 import { toast } from 'sonner';
 
@@ -12,6 +13,43 @@ export default function ConnectClinicModal({ isOpen, onClose }) {
   const [aliasName, setAliasName] = useState('');
   const [regionGroup, setRegionGroup] = useState('');
   const [loading, setLoading] = useState(false);
+  const [ownedClinics, setOwnedClinics] = useState([]);
+
+  useEffect(() => {
+    async function loadOwned() {
+      if (isOpen) {
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const { data } = await supabase
+              .from('clinic_members')
+              .select(`
+                clinic_id,
+                role,
+                clinics:clinic_id (
+                  id,
+                  name,
+                  short_code,
+                  business_connection_pin
+                )
+              `)
+              .eq('user_id', user.id)
+              .in('role', ['owner', 'admin']);
+
+            if (data && data.length > 0) {
+              const list = data
+                .map((d) => ({ ...(d.clinics || {}), role: d.role }))
+                .filter((c) => Boolean(c.name));
+              setOwnedClinics(list);
+            }
+          }
+        } catch (err) {
+          console.warn('Erro ao carregar clínicas administradas:', err);
+        }
+      }
+    }
+    loadOwned();
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -97,6 +135,43 @@ export default function ConnectClinicModal({ isOpen, onClose }) {
               Insira o <strong>Doctte ID</strong> da clínica (UUID ou código <code className="bg-white px-1 border border-slate-200 rounded">DOC-XXXXXX</code>) e o PIN de pareamento gerado nas configurações da unidade.
             </p>
           </div>
+
+          {ownedClinics.length > 0 && (
+            <div className="bg-blue-50 border border-blue-200 rounded p-3 text-xs space-y-2">
+              <div className="font-semibold text-blue-900 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+                <span>Clínicas que você já administra no CRM:</span>
+              </div>
+              <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                {ownedClinics.map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between bg-white p-2 rounded border border-blue-100 hover:border-blue-300 transition-colors"
+                  >
+                    <div className="truncate mr-2">
+                      <span className="font-semibold text-slate-800">{c.name}</span>
+                      <span className="ml-1.5 font-mono text-[10px] text-slate-500">
+                        [{c.short_code || c.id?.substring(0, 8)}]
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIdentifier(c.short_code || c.id);
+                        if (c.business_connection_pin) {
+                          setPin(c.business_connection_pin);
+                        }
+                        toast.info(`Clínica ${c.name} selecionada!`);
+                      }}
+                      className="px-2.5 py-1 bg-slate-900 text-white rounded text-[10px] font-semibold hover:bg-slate-800 shrink-0"
+                    >
+                      Selecionar
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">

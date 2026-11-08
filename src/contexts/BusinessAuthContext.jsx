@@ -141,6 +141,8 @@ export function BusinessAuthProvider({ children }) {
   );
 
   const signOut = useCallback(async () => {
+    setUser(null);
+    setSession(null);
     await supabase.auth.signOut();
   }, []);
 

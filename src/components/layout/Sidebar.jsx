@@ -5,6 +5,7 @@ import {
   Inbox,
   Megaphone,
   LineChart,
+  GitMerge,
   Settings,
   Building,
   Users,
@@ -75,6 +76,11 @@ export default function Sidebar() {
               <NavLink to="/dre" className={navItemClass}>
                 <LineChart className="w-4 h-4" strokeWidth={1.75} />
                 <span>DRE Multi-Clínica</span>
+              </NavLink>
+
+              <NavLink to="/cross-clinic" className={navItemClass}>
+                <GitMerge className="w-4 h-4" strokeWidth={1.75} />
+                <span>Rede Compartilhada</span>
               </NavLink>
             </nav>
           </div>

@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 
 /**
  * Service to orchestrate multi-clinic data and business organization operations.
+ * 100% Production code connected directly to shared Supabase instance.
  */
 export const multiClinicService = {
   /**
@@ -29,7 +30,7 @@ export const multiClinicService = {
   },
 
   /**
-   * Cria um novo portfólio empresarial (Business Organization)
+   * Cria um novo portfólio empresarial (Business Organization) no banco real
    */
   async createOrganization({ name, legal_name, tax_id, primary_niche = 'multidisciplinar' }) {
     const { data: { user } } = await supabase.auth.getUser();
@@ -116,7 +117,7 @@ export const multiClinicService = {
   },
 
   /**
-   * Conecta uma clínica ao Business pelo UUID ou Short Code (RPC)
+   * Conecta uma clínica ao Business pelo UUID ou Short Code (RPC connect_clinic_by_id)
    */
   async connectClinicById({ businessId, identifier, pin, aliasName, regionGroup }) {
     if (!businessId || !identifier) {
@@ -136,7 +137,7 @@ export const multiClinicService = {
   },
 
   /**
-   * Busca dados consolidados de múltiplos ativos (agendamentos, transações, leads, etc.)
+   * Busca dados reais consolidados de múltiplos ativos no Supabase
    */
   async fetchMultiClinicData(clinicIds = []) {
     if (!clinicIds || clinicIds.length === 0) {
@@ -269,7 +270,6 @@ export const multiClinicService = {
       throw new Error('Campos obrigatórios incompletos para agendamento.');
     }
 
-    // 1. Localiza ou cria paciente na clínica
     let patientId = null;
     const { data: existingPatients } = await supabase
       .from('patients')
@@ -296,7 +296,6 @@ export const multiClinicService = {
       }
     }
 
-    // 2. Insere o agendamento
     const { data: appointment, error: aErr } = await supabase
       .from('appointments')
       .insert({
