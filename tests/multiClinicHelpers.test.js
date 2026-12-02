@@ -158,4 +158,36 @@ test('Repasse Médico Unificado cruzando Clínicas', () => {
   assert.equal(comms[0].clinicsCount, 2); // Atendeu em 2 clínicas
   assert.equal(comms[0].grossGenerated, 2000);
   assert.equal(comms[0].totalCommissionDue, 800); // 40% de 2000
+  assert.equal(comms[0].commissionDue, 800);
+});
+
+test('Compatibilidade com schema real do CRM (receita/pago e commission_percent)', () => {
+  const transactions = [
+    { clinic_id: 'c1', type: 'receita', status: 'pago', amount: 1200, professional_id: 'p1', commission_amount: 360 },
+    { clinic_id: 'c1', type: 'despesa', status: 'pago', category: 'insumos', amount: 200 },
+  ];
+  const professionals = [
+    { id: 'p1', clinic_id: 'c1', name: 'Dra. Ana', crm: '9988-SP', specialty: 'Dermatologia', commission_percent: 30 },
+  ];
+  const leads = [
+    { clinic_id: 'c1', status: 'hot', converted_patient_id: 'pat-1' },
+    { clinic_id: 'c1', status: 'warm', converted_patient_id: null },
+  ];
+
+  const metrics = calculateConsolidatedExecutiveMetrics({
+    appointments: [{ clinic_id: 'c1', status: 'completed', is_return: false }],
+    transactions,
+    leads,
+  });
+
+  assert.equal(metrics.grossRevenue, 1200);
+  assert.equal(metrics.totalExpenses, 200);
+  assert.equal(metrics.netIncome, 1000);
+  assert.equal(metrics.convertedLeads, 1);
+  assert.equal(metrics.leadConversionRate, 50);
+
+  const comms = calculateUnifiedDoctorCommissions([], professionals, transactions);
+  assert.equal(comms.length, 1);
+  assert.equal(comms[0].grossGenerated, 1200);
+  assert.equal(comms[0].commissionDue, 360);
 });

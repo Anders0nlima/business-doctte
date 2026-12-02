@@ -1,0 +1,89 @@
+.pool-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pool-top-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1.4fr;
+  gap: 16px;
+}
+
+@media (max-width: 960px) {
+  .pool-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pool-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pool-balance-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pool-label {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.pool-balance-value {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.pool-hint {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.pool-form-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr auto;
+  gap: 10px;
+  align-items: end;
+}
+
+@media (max-width: 720px) {
+  .pool-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pool-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pool-field-label {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.pool-amount-plus {
+  color: #047857;
+  font-weight: 700;
+}
+
+.pool-amount-minus {
+  color: #b91c1c;
+  font-weight: 700;
+}

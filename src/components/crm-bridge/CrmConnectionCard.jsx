@@ -27,59 +27,106 @@ export default function CrmConnectionCard({ clinic }) {
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-5 max-w-xl">
+    <div className="card" style={{ maxWidth: 560 }}>
       <div className="flex items-center gap-2 mb-2">
-        <Building2 className="w-5 h-5 text-slate-800" strokeWidth={1.5} />
-        <h4 className="text-sm font-bold text-slate-900">
+        <Building2 style={{ width: 18, height: 18, color: 'var(--text-primary)' }} strokeWidth={1.5} />
+        <h4 className="font-bold text-primary" style={{ fontSize: '0.9375rem' }}>
           Vincular ao Business Doctte (Suite de Negócios)
         </h4>
       </div>
-      <p className="text-xs text-slate-500 mb-4">
+      <p className="text-xs text-muted mb-4">
         Utilize as credenciais abaixo para conectar esta clínica à sua Holding, Grupo Médico ou Central de Atendimento no <strong>Business Doctte</strong>.
       </p>
 
-      <div className="grid grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded p-4 mb-3">
+      <div
+        className="grid grid-cols-2 gap-4 mb-3"
+        style={{
+          backgroundColor: 'var(--bg-secondary)',
+          border: '1px solid var(--border-light)',
+          borderRadius: 'var(--radius-sm)',
+          padding: 16,
+        }}
+      >
         <div>
-          <span className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+          <span
+            className="text-xs text-muted font-semibold"
+            style={{ display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 4 }}
+          >
             Seu Doctte Business ID
           </span>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-sm font-bold text-slate-900 bg-white px-2 py-1 border border-slate-200 rounded">
+            <span
+              style={{
+                fontFamily: 'monospace',
+                fontSize: '0.875rem',
+                fontWeight: 700,
+                color: 'var(--text-primary)',
+                backgroundColor: 'var(--bg-primary)',
+                padding: '4px 8px',
+                border: '1px solid var(--border-light)',
+                borderRadius: 'var(--radius-sm)',
+              }}
+            >
               {shortCode}
             </span>
             <button
               type="button"
               onClick={() => copyToClipboard(shortCode, 'code')}
-              className="p-1.5 text-slate-500 hover:text-slate-800 rounded hover:bg-slate-200 transition-colors"
+              className="btn btn-ghost"
+              style={{ padding: 6 }}
               title="Copiar ID"
             >
-              {copiedCode ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+              {copiedCode ? (
+                <Check style={{ width: 15, height: 15, color: 'var(--success)' }} />
+              ) : (
+                <Copy style={{ width: 15, height: 15 }} />
+              )}
             </button>
           </div>
         </div>
 
         <div>
-          <span className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+          <span
+            className="text-xs text-muted font-semibold"
+            style={{ display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 4 }}
+          >
             PIN de Pareamento Seguro
           </span>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-sm font-bold text-slate-900 bg-white px-2 py-1 border border-slate-200 rounded tracking-wider">
+            <span
+              style={{
+                fontFamily: 'monospace',
+                fontSize: '0.875rem',
+                fontWeight: 700,
+                color: 'var(--text-primary)',
+                backgroundColor: 'var(--bg-primary)',
+                padding: '4px 8px',
+                border: '1px solid var(--border-light)',
+                borderRadius: 'var(--radius-sm)',
+                letterSpacing: '0.08em',
+              }}
+            >
               {pin}
             </span>
             <button
               type="button"
               onClick={() => copyToClipboard(pin, 'pin')}
-              className="p-1.5 text-slate-500 hover:text-slate-800 rounded hover:bg-slate-200 transition-colors"
+              className="btn btn-ghost"
+              style={{ padding: 6 }}
               title="Copiar PIN"
             >
-              {copiedPin ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+              {copiedPin ? (
+                <Check style={{ width: 15, height: 15, color: 'var(--success)' }} />
+              ) : (
+                <Copy style={{ width: 15, height: 15 }} />
+              )}
             </button>
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 text-[11px] text-slate-500">
-        <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+      <div className="flex items-center gap-2 text-xs text-muted">
+        <ShieldCheck style={{ width: 15, height: 15, color: 'var(--accent-primary)', flexShrink: 0 }} />
         <span>
           O compartilhamento concede acesso consolidado aos gestores corporativos autorizados por você.
         </span>

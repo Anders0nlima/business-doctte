@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useBusinessAuth } from '../../contexts/BusinessAuthContext';
-import { Building2, ChevronDown, Check, Plus, Layers, MapPin } from 'lucide-react';
+import { Building2, ChevronDown, Check, Plus, Layers } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import './AssetSwitcher.css';
 
 export default function AssetSwitcher({ onOpenConnectModal }) {
   const {
@@ -37,24 +38,24 @@ export default function AssetSwitcher({ onOpenConnectModal }) {
   const activeClinics = connectedClinics.filter((c) => c.connection_status === 'active');
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="asset-switcher-container">
       {/* 1. Seletor de Portfólio Empresarial */}
       <div className="relative" ref={orgRef}>
         <button
           type="button"
           onClick={() => setOrgDropdownOpen(!orgDropdownOpen)}
-          className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded hover:bg-slate-50 transition-colors"
+          className="asset-dropdown-btn"
         >
-          <Building2 className="w-3.5 h-3.5 text-slate-600" strokeWidth={1.5} />
-          <span className="max-w-[150px] truncate">
+          <Building2 style={{ width: 14, height: 14, color: 'var(--text-secondary)' }} strokeWidth={1.5} />
+          <span className="truncate" style={{ maxWidth: 150 }}>
             {currentOrg?.name || 'Selecione Negócio'}
           </span>
-          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+          <ChevronDown style={{ width: 14, height: 14, color: 'var(--text-muted)' }} />
         </button>
 
         {orgDropdownOpen && (
-          <div className="absolute left-0 mt-1 w-64 bg-white border border-slate-200 rounded-md shadow-sm z-50 py-1">
-            <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+          <div className="asset-dropdown-menu" style={{ width: 256 }}>
+            <div className="asset-dropdown-header">
               Portfólios Empresariais
             </div>
             {organizations.map((org) => (
@@ -65,24 +66,24 @@ export default function AssetSwitcher({ onOpenConnectModal }) {
                   setCurrentOrg(org);
                   setOrgDropdownOpen(false);
                 }}
-                className="w-full flex items-center justify-between px-3 py-2 text-xs text-left hover:bg-slate-50 transition-colors"
+                className="asset-dropdown-item"
               >
                 <div>
-                  <div className="font-medium text-slate-800">{org.name}</div>
-                  <div className="text-[10px] text-slate-400">{org.primary_niche || 'Rede de Saúde'}</div>
+                  <div className="font-medium text-primary">{org.name}</div>
+                  <div className="text-xs text-muted">{org.primary_niche || 'Rede de Saúde'}</div>
                 </div>
                 {currentOrg?.id === org.id && (
-                  <Check className="w-4 h-4 text-slate-700" strokeWidth={2} />
+                  <Check style={{ width: 16, height: 16, color: 'var(--accent-primary)' }} strokeWidth={2} />
                 )}
               </button>
             ))}
-            <div className="border-t border-slate-100 mt-1 pt-1">
+            <div className="asset-dropdown-footer">
               <Link
                 to="/onboarding"
                 onClick={() => setOrgDropdownOpen(false)}
-                className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="asset-dropdown-item font-medium text-accent"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus style={{ width: 14, height: 14, marginRight: 6 }} />
                 Criar Novo Portfólio
               </Link>
             </div>
@@ -95,33 +96,34 @@ export default function AssetSwitcher({ onOpenConnectModal }) {
         <button
           type="button"
           onClick={() => setClinicDropdownOpen(!clinicDropdownOpen)}
-          className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded hover:bg-slate-50 transition-colors"
+          className="asset-dropdown-btn"
         >
-          <Layers className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
+          <Layers style={{ width: 14, height: 14, color: 'var(--text-muted)' }} strokeWidth={1.5} />
           <span>
             {allClinicsSelected
               ? `Todas as Clínicas (${activeClinics.length})`
               : `${selectedClinicIds.length} de ${activeClinics.length} Clínicas`}
           </span>
-          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+          <ChevronDown style={{ width: 14, height: 14, color: 'var(--text-muted)' }} />
         </button>
 
         {clinicDropdownOpen && (
-          <div className="absolute left-0 mt-1 w-72 bg-white border border-slate-200 rounded-md shadow-sm z-50 py-1">
-            <div className="px-3 py-1.5 flex items-center justify-between border-b border-slate-100 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+          <div className="asset-dropdown-menu" style={{ width: 288 }}>
+            <div className="asset-dropdown-header">
               <span>Ativos Vinculados</span>
               <button
                 type="button"
                 onClick={selectAllClinics}
-                className="text-[11px] font-medium text-blue-600 hover:underline capitalize"
+                className="text-accent"
+                style={{ fontSize: '0.6875rem', fontWeight: 600, textTransform: 'capitalize' }}
               >
                 Todas ({activeClinics.length})
               </button>
             </div>
 
-            <div className="max-h-60 overflow-y-auto py-1">
+            <div style={{ maxHeight: 240, overflowY: 'auto', padding: '4px 0' }}>
               {activeClinics.length === 0 ? (
-                <div className="p-3 text-xs text-slate-400 text-center">
+                <div style={{ padding: 12, textAlign: 'center' }} className="text-xs text-muted">
                   Nenhuma clínica ativa conectada.
                 </div>
               ) : (
@@ -131,18 +133,26 @@ export default function AssetSwitcher({ onOpenConnectModal }) {
                   return (
                     <label
                       key={asset.id}
-                      className="flex items-center gap-2.5 px-3 py-1.5 text-xs hover:bg-slate-50 cursor-pointer text-slate-800"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        padding: '6px 12px',
+                        cursor: 'pointer',
+                        fontSize: '0.8125rem',
+                      }}
+                      className="asset-dropdown-item"
                     >
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleClinicSelection(asset.clinic_id)}
-                        className="rounded border-slate-300 text-slate-900 focus:ring-0"
+                        style={{ cursor: 'pointer' }}
                       />
-                      <div className="flex-1 truncate">
-                        <span className="font-medium">{name}</span>
+                      <div className="truncate flex-1">
+                        <span className="font-medium text-primary">{name}</span>
                         {asset.region_group && (
-                          <span className="ml-1 text-[10px] text-slate-400">
+                          <span className="text-muted text-xs" style={{ marginLeft: 4 }}>
                             • {asset.region_group}
                           </span>
                         )}
@@ -154,16 +164,16 @@ export default function AssetSwitcher({ onOpenConnectModal }) {
             </div>
 
             {onOpenConnectModal && (
-              <div className="border-t border-slate-100 pt-1 mt-1">
+              <div className="asset-dropdown-footer">
                 <button
                   type="button"
                   onClick={() => {
                     setClinicDropdownOpen(false);
                     onOpenConnectModal();
                   }}
-                  className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 text-left"
+                  className="asset-dropdown-item font-medium text-accent"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus style={{ width: 14, height: 14, marginRight: 6 }} />
                   + Conectar Clínica por ID
                 </button>
               </div>

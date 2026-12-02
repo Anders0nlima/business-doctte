@@ -1,15 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { Link, useOutletContext } from 'react-router-dom';
 import { useBusinessAuth } from '../contexts/BusinessAuthContext';
-import { multiClinicService } from '../services/multiClinicAnalyticsService';
+import { useMultiClinicData } from '../hooks/useMultiClinicData';
+import { useBusinessSubscriptions } from '../hooks/useBusinessSubscriptions';
 import {
   calculateConsolidatedExecutiveMetrics,
   calculateClinicBenchmarking,
+  buildWeeklyEvolutionSeries,
   formatCurrencyBRL,
   formatPercentage,
 } from '../utils/multiClinicHelpers';
 import MetricCard from '../components/common/MetricCard';
 import EmptyState from '../components/common/EmptyState';
 import LoadingSpinner from '../components/common/LoadingSpinner';
+import DashboardEvolutionChart from '../components/dashboard/DashboardEvolutionChart';
+import UnitBenchmarkingTable from '../components/dashboard/UnitBenchmarkingTable';
 import {
   DollarSign,
   CalendarCheck,
@@ -17,49 +22,14 @@ import {
   TrendingUp,
   Building2,
   Plus,
-  Clock,
-  ArrowUpRight,
+  AlertTriangle,
 } from 'lucide-react';
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-} from 'recharts';
-import { useOutletContext } from 'react-router-dom';
 
 export default function DashboardPage() {
   const { selectedClinicIds, connectedClinics, currentOrg } = useBusinessAuth();
   const { openConnectModal } = useOutletContext() || {};
-
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState({
-    appointments: [],
-    transactions: [],
-    leads: [],
-    marketingIntegrations: [],
-    queueEntries: [],
-  });
-
-  useEffect(() => {
-    let isMounted = true;
-    async function loadData() {
-      setLoading(true);
-      const res = await multiClinicService.fetchMultiClinicData(selectedClinicIds);
-      if (isMounted) {
-        setData(res);
-        setLoading(false);
-      }
-    }
-    loadData();
-    return () => {
-      isMounted = false;
-    };
-  }, [selectedClinicIds]);
+  const { data, loading } = useMultiClinicData(selectedClinicIds);
+  const { unitSummary } = useBusinessSubscriptions(currentOrg?.id);
 
   const metrics = calculateConsolidatedExecutiveMetrics({
     appointments: data.appointments,
@@ -77,13 +47,9 @@ export default function DashboardPage() {
     queueEntries: data.queueEntries,
   });
 
-  // Mock aggregated trend for graph display
-  const chartData = [
-    { name: 'Sem 1', receita: metrics.grossRevenue * 0.2, consultas: Math.round(metrics.totalAppointments * 0.22) },
-    { name: 'Sem 2', receita: metrics.grossRevenue * 0.25, consultas: Math.round(metrics.totalAppointments * 0.24) },
-    { name: 'Sem 3', receita: metrics.grossRevenue * 0.28, consultas: Math.round(metrics.totalAppointments * 0.26) },
-    { name: 'Sem 4', receita: metrics.grossRevenue * 0.27, consultas: Math.round(metrics.totalAppointments * 0.28) },
-  ];
+  const chartData = buildWeeklyEvolutionSeries(data.transactions, data.appointments, {
+    weeksCount: 4,
+  });
 
   if (loading) return <LoadingSpinner message="Consolidando indicadores da rede..." />;
 
@@ -97,9 +63,9 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={openConnectModal}
-            className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded hover:bg-slate-800"
+            className="btn btn-primary"
           >
-            <Plus className="w-4 h-4" />
+            <Plus style={{ width: 14, height: 14 }} />
             Conectar Primeira Clínica
           </button>
         }
@@ -108,21 +74,55 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {/* Page Title & Subtitle */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-bold text-primary">
             Painel Executivo — {currentOrg?.name || 'Rede Médica'}
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Visão consolidada de {selectedClinicIds.length} unidades conectadas
           </p>
         </div>
       </div>
 
+      {unitSummary.alertUnitsCount > 0 && (
+        <div
+          className="card"
+          role="alert"
+          style={{
+            borderColor: 'var(--warning-border)',
+            backgroundColor: 'var(--warning-bg)',
+            padding: '12px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#92400e', fontSize: '0.8125rem' }}>
+            <AlertTriangle size={16} strokeWidth={1.75} />
+            <span>
+              <strong>{unitSummary.alertUnitsCount}</strong> unidade{unitSummary.alertUnitsCount === 1 ? '' : 's'} com pendência de assinatura ou carência ativa.
+            </span>
+          </div>
+          <Link
+            to="/subscriptions?tab=units"
+            className="btn btn-secondary"
+            style={{ textDecoration: 'none' }}
+          >
+            Regularizar na Central
+          </Link>
+        </div>
+      )}
+
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
+        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}
+      >
         <MetricCard
           title="Faturamento Bruto Consolidado"
           value={formatCurrencyBRL(metrics.grossRevenue)}
@@ -164,98 +164,11 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Evolution Chart */}
-      <div className="bg-white border border-slate-200 rounded-lg p-5">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              Evolução de Faturamento e Volume de Consultas
-            </h3>
-            <p className="text-[11px] text-slate-400">Distribuição semanal das clínicas selecionadas</p>
-          </div>
-        </div>
-        <div className="h-64 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-              <Tooltip
-                formatter={(val, name) => [
-                  name === 'receita' ? formatCurrencyBRL(val) : val,
-                  name === 'receita' ? 'Faturamento' : 'Consultas',
-                ]}
-                contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', fontSize: '12px' }}
-              />
-              <Area type="monotone" dataKey="receita" stroke="#0071e3" fill="#eff6ff" strokeWidth={2} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+      {/* Evolution Chart Component */}
+      <DashboardEvolutionChart chartData={chartData} />
 
-      {/* Unit Benchmarking Table */}
-      <div className="bg-white border border-slate-200 rounded-lg p-5">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              Ranking de Unidades (Benchmarking Multi-Clínica)
-            </h3>
-            <p className="text-[11px] text-slate-400">
-              Comparativo direto de produtividade, ticket e retenção entre as clínicas
-            </p>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead>
-              <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
-                <th className="py-2 px-3 font-semibold">Unidade / Região</th>
-                <th className="py-2 px-3 font-semibold text-right">Faturamento</th>
-                <th className="py-2 px-3 font-semibold text-right">Consultas</th>
-                <th className="py-2 px-3 font-semibold text-right">Ticket Médio</th>
-                <th className="py-2 px-3 font-semibold text-right">No-Show</th>
-                <th className="py-2 px-3 font-semibold text-right">Conversão Leads</th>
-                <th className="py-2 px-3 font-semibold text-right">Espera Média</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {benchmarking.map((item, idx) => (
-                <tr key={item.clinicId} className="hover:bg-slate-50 transition-colors">
-                  <td className="py-2.5 px-3">
-                    <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                      <span className="text-[10px] w-4 h-4 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">
-                        {idx + 1}
-                      </span>
-                      {item.name}
-                    </div>
-                    <div className="text-[10px] text-slate-400">{item.region}</div>
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-semibold text-slate-900">
-                    {formatCurrencyBRL(item.revenue)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-slate-700">
-                    {item.completedAppointments} / {item.totalAppointments}
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-slate-700">
-                    {formatCurrencyBRL(item.averageTicket)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-slate-700">
-                    <span className={item.noShowRate > 20 ? 'text-rose-600 font-semibold' : ''}>
-                      {formatPercentage(item.noShowRate)}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-slate-700">
-                    {formatPercentage(item.conversionRate)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-slate-500">
-                    {item.averageWaitMinutes > 0 ? `${item.averageWaitMinutes} min` : '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {/* Unit Benchmarking Component */}
+      <UnitBenchmarkingTable benchmarking={benchmarking} />
     </div>
   );
 }

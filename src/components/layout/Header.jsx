@@ -1,21 +1,22 @@
 import React from 'react';
 import AssetSwitcher from './AssetSwitcher';
-import { Plus, RefreshCw, Radio } from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
 import { useBusinessAuth } from '../../contexts/BusinessAuthContext';
+import './Header.css';
 
 export default function Header({ onOpenConnectModal }) {
   const { refreshAssets, loadingClinics } = useBusinessAuth();
 
   return (
-    <header className="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0">
+    <header className="business-header">
       <div className="flex items-center gap-4">
         <AssetSwitcher onOpenConnectModal={onOpenConnectModal} />
       </div>
 
       <div className="flex items-center gap-3">
         {/* Sync / Live Status */}
-        <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium border border-slate-200 px-2 py-1 rounded bg-slate-50">
-          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <div className="header-status-indicator">
+          <span className="status-dot-emerald"></span>
           <span>Sincronizado (Supabase)</span>
         </div>
 
@@ -25,18 +26,22 @@ export default function Header({ onOpenConnectModal }) {
           onClick={refreshAssets}
           disabled={loadingClinics}
           title="Atualizar dados das clínicas"
-          className="p-1.5 text-slate-500 hover:text-slate-800 border border-slate-200 rounded hover:bg-slate-50 transition-colors disabled:opacity-50"
+          className="btn btn-secondary"
+          style={{ padding: '6px 10px' }}
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loadingClinics ? 'animate-spin' : ''}`} />
+          <RefreshCw
+            style={{ width: 14, height: 14 }}
+            className={loadingClinics ? 'animate-spin' : ''}
+          />
         </button>
 
         {/* Quick Connect Clinic Button */}
         <button
           type="button"
           onClick={onOpenConnectModal}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded hover:bg-slate-800 transition-colors"
+          className="btn btn-primary"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus style={{ width: 14, height: 14 }} />
           <span>Conectar Clínica</span>
         </button>
       </div>

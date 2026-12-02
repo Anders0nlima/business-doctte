@@ -1,55 +1,75 @@
 import React from 'react';
+import './MetricCard.css';
 
 export default function MetricCard({
   title,
   value,
   subvalue,
   badgeText,
-  badgeType = 'neutral', // 'positive' | 'negative' | 'neutral' | 'brand'
+  badgeType = 'neutral', // 'positive' | 'negative' | 'neutral' | 'brand' | 'warning' | 'purple'
   icon: Icon,
   helperText,
 }) {
-  const getBadgeStyle = () => {
+  const getBadgeClass = () => {
     switch (badgeType) {
       case 'positive':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        return 'badge-green';
       case 'negative':
-        return 'bg-rose-50 text-rose-700 border-rose-200';
+        return 'badge-red';
+      case 'warning':
+        return 'badge-orange';
+      case 'purple':
+        return 'badge-purple';
       case 'brand':
-        return 'bg-blue-50 text-blue-700 border-blue-200';
+        return 'badge-blue';
       default:
-        return 'bg-slate-100 text-slate-700 border-slate-200';
+        return 'badge-neutral';
+    }
+  };
+
+  const getVariantClass = () => {
+    switch (badgeType) {
+      case 'positive':
+        return 'variant-positive';
+      case 'negative':
+        return 'variant-negative';
+      case 'warning':
+        return 'variant-warning';
+      case 'purple':
+        return 'variant-purple';
+      case 'brand':
+        return 'variant-brand';
+      default:
+        return 'variant-neutral';
     }
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-none">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-          {title}
-        </span>
+    <div className={`metric-card ${getVariantClass()}`}>
+      <div className="metric-card-header">
+        <span className="metric-card-title">{title}</span>
         {Icon && (
-          <div className="w-7 h-7 flex items-center justify-center rounded bg-slate-100 text-slate-600">
-            <Icon className="w-4 h-4" strokeWidth={1.5} />
+          <div className="metric-card-icon-box">
+            <Icon style={{ width: 16, height: 16 }} strokeWidth={1.5} />
           </div>
         )}
       </div>
 
-      <div className="flex items-baseline gap-2 mb-1">
-        <span className="text-2xl font-bold tracking-tight text-slate-900">
-          {value}
-        </span>
+      <div className="metric-card-value-row">
+        <span className="metric-card-value">{value}</span>
         {badgeText && (
-          <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded border ${getBadgeStyle()}`}>
+          <span className={`badge ${getBadgeClass()}`}>
             {badgeText}
           </span>
         )}
       </div>
 
-      <div className="flex items-center justify-between text-xs text-slate-500">
-        {subvalue && <span className="font-medium text-slate-700">{subvalue}</span>}
-        {helperText && <span className="text-slate-400">{helperText}</span>}
-      </div>
+      {(subvalue || helperText) && (
+        <div className="metric-card-footer">
+          {subvalue && <span className="metric-card-sub">{subvalue}</span>}
+          {helperText && <span className="metric-card-helper">{helperText}</span>}
+        </div>
+      )}
     </div>
   );
 }

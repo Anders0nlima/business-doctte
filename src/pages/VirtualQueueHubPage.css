@@ -1,0 +1,50 @@
+/* ====================================================
+   VIRTUAL QUEUE HUB PAGE — Dedicated Stylesheet
+   ==================================================== */
+
+.virtual-queue-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.virtual-queue-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.virtual-queue-title-group h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.03em;
+  margin-bottom: 4px;
+}
+
+.virtual-queue-title-group p {
+  font-size: 0.8438rem;
+  color: var(--text-secondary);
+}
+
+.virtual-queue-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.125rem;
+}
+
+@media (max-width: 1024px) {
+  .virtual-queue-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .virtual-queue-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

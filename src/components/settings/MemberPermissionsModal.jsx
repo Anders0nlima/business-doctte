@@ -1,29 +1,38 @@
-import React, { useState } from 'react';
-import { X, Shield, Building, Check, SlidersHorizontal } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Check, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
+
+function buildPermissionsMap(member, clinicAssets = []) {
+  const map = {};
+  (clinicAssets || []).forEach((asset) => {
+    const existing = (member?.business_member_asset_permissions || []).find(
+      (p) => p.clinic_id === asset.clinic_id
+    );
+    map[asset.clinic_id] = {
+      can_view_financials: existing?.can_view_financials ?? false,
+      can_view_clinical_kpis: existing?.can_view_clinical_kpis ?? true,
+      can_manage_leads_inbox: existing?.can_manage_leads_inbox ?? true,
+      can_manage_marketing: existing?.can_manage_marketing ?? false,
+      can_singlesignon_to_clinic:
+        existing?.can_singlesignon_to_clinic ?? existing?.can_SingleSignOn_to_clinic ?? false,
+    };
+  });
+  return map;
+}
 
 export default function MemberPermissionsModal({ member, clinicAssets = [], isOpen, onClose, onSave }) {
   const [selectedClinicId, setSelectedClinicId] = useState(
     clinicAssets[0]?.clinic_id || null
   );
+  const [saving, setSaving] = useState(false);
 
   // Map clinic_id -> permissions object
-  const [permissionsMap, setPermissionsMap] = useState(() => {
-    const map = {};
-    clinicAssets.forEach((asset) => {
-      const existing = (member?.business_member_asset_permissions || []).find(
-        (p) => p.clinic_id === asset.clinic_id
-      );
-      map[asset.clinic_id] = {
-        can_view_financials: existing?.can_view_financials ?? false,
-        can_view_clinical_kpis: existing?.can_view_clinical_kpis ?? true,
-        can_manage_leads_inbox: existing?.can_manage_leads_inbox ?? true,
-        can_manage_marketing: existing?.can_manage_marketing ?? false,
-        can_SingleSignOn_to_clinic: existing?.can_SingleSignOn_to_clinic ?? false,
-      };
-    });
-    return map;
-  });
+  const [permissionsMap, setPermissionsMap] = useState(() => buildPermissionsMap(member, clinicAssets));
+
+  useEffect(() => {
+    setSelectedClinicId((prev) => prev || clinicAssets[0]?.clinic_id || null);
+    setPermissionsMap(buildPermissionsMap(member, clinicAssets));
+  }, [member, clinicAssets]);
 
   if (!isOpen || !member) return null;
 
@@ -32,7 +41,7 @@ export default function MemberPermissionsModal({ member, clinicAssets = [], isOp
     can_view_clinical_kpis: true,
     can_manage_leads_inbox: true,
     can_manage_marketing: false,
-    can_SingleSignOn_to_clinic: false,
+    can_singlesignon_to_clinic: false,
   };
 
   const handleToggle = (permKey) => {
@@ -46,41 +55,62 @@ export default function MemberPermissionsModal({ member, clinicAssets = [], isOp
     }));
   };
 
-  const handleSave = () => {
-    if (onSave) {
-      onSave(member.id, permissionsMap);
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      if (onSave) {
+        await onSave(member.id, permissionsMap);
+      }
+      toast.success(`Permissões atualizadas para ${member.display_name || member.email}`);
+      onClose();
+    } catch (err) {
+      toast.error(err?.message || 'Erro ao salvar permissões no banco de dados.');
+    } finally {
+      setSaving(false);
     }
-    toast.success(`Permissões atualizadas para ${member.display_name || member.email}`);
-    onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-lg w-full max-w-3xl shadow-sm overflow-hidden flex flex-col h-[520px]">
+    <div className="modal-overlay">
+      <div className="modal-box" style={{ maxWidth: 760, height: 520, display: 'flex', flexDirection: 'column' }}>
         {/* Modal Header */}
-        <div className="h-14 px-6 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div className="modal-header">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">
+            <h2>
               Atribuir Ativos e Permissões — {member.display_name || member.email}
-            </h3>
-            <p className="text-[11px] text-slate-500">
-              Papel no Negócio: <span className="font-semibold text-slate-700 capitalize">{member.business_role?.replace('_', ' ')}</span>
+            </h2>
+            <p className="text-muted" style={{ fontSize: '0.6875rem' }}>
+              Papel no Negócio: <span className="font-semibold text-secondary" style={{ textTransform: 'capitalize' }}>{member.business_role?.replace('_', ' ')}</span>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 p-1 rounded"
+            className="modal-close"
           >
-            <X className="w-4 h-4" />
+            <X style={{ width: 16, height: 16 }} />
           </button>
         </div>
 
         {/* 2-Column Meta Business Layout */}
-        <div className="flex-1 flex overflow-hidden">
+        <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
           {/* Column 1: Clinic Assets List */}
-          <div className="w-64 border-r border-slate-200 bg-slate-50 overflow-y-auto p-3 space-y-1">
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 pb-1">
+          <div
+            style={{
+              width: 250,
+              borderRight: '1px solid var(--border-light)',
+              backgroundColor: 'var(--bg-secondary)',
+              overflowY: 'auto',
+              padding: 12,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+            }}
+          >
+            <div
+              className="text-muted font-bold"
+              style={{ fontSize: '0.625rem', textTransform: 'uppercase', letterSpacing: '0.05em', padding: '0 8px 4px' }}
+            >
               Ativos / Clínicas ({clinicAssets.length})
             </div>
             {clinicAssets.map((asset) => {
@@ -91,117 +121,181 @@ export default function MemberPermissionsModal({ member, clinicAssets = [], isOp
                   key={asset.id}
                   type="button"
                   onClick={() => setSelectedClinicId(asset.clinic_id)}
-                  className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded text-left transition-colors ${
-                    isSelected
-                      ? 'bg-white font-semibold text-slate-900 border border-slate-200 shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '8px 12px',
+                    borderRadius: 'var(--radius-sm)',
+                    textAlign: 'left',
+                    backgroundColor: isSelected ? 'var(--bg-primary)' : 'transparent',
+                    border: isSelected ? '1px solid var(--border-light)' : '1px solid transparent',
+                    boxShadow: isSelected ? 'var(--shadow-sm)' : 'none',
+                    fontWeight: isSelected ? 600 : 500,
+                    color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  }}
                 >
                   <div className="truncate">
-                    <div>{name}</div>
-                    <div className="text-[10px] text-slate-400 font-normal">
+                    <div style={{ fontSize: '0.75rem' }}>{name}</div>
+                    <div className="text-muted" style={{ fontSize: '0.625rem', fontWeight: 400 }}>
                       {asset.region_group || 'Sem Região'}
                     </div>
                   </div>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-slate-900 shrink-0" />}
+                  {isSelected && <Check style={{ width: 14, height: 14, color: 'var(--text-primary)', flexShrink: 0 }} />}
                 </button>
               );
             })}
           </div>
 
           {/* Column 2: Granular Permissions Toggles */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-4">
-            <div className="border-b border-slate-200 pb-3">
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                <SlidersHorizontal className="w-3.5 h-3.5" />
+          <div style={{ flex: 1, overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ borderBottom: '1px solid var(--border-light)', paddingBottom: 12 }}>
+              <h4 className="font-bold text-primary flex items-center gap-2" style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <SlidersHorizontal style={{ width: 14, height: 14 }} />
                 Permissões no Ativo Selecionado
               </h4>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-muted text-xs" style={{ marginTop: 2 }}>
                 Defina o nível de acesso que este membro terá nesta unidade específica.
               </p>
             </div>
 
-            <div className="space-y-3">
-              <label className="flex items-start gap-3 p-3 border border-slate-200 rounded hover:bg-slate-50 cursor-pointer">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 12,
+                  padding: 12,
+                  border: '1px solid var(--border-light)',
+                  borderRadius: 'var(--radius-sm)',
+                  cursor: 'pointer',
+                  backgroundColor: 'var(--bg-primary)',
+                }}
+              >
                 <input
                   type="checkbox"
                   checked={currentPermissions.can_view_financials}
                   onChange={() => handleToggle('can_view_financials')}
-                  className="mt-0.5 rounded border-slate-300 text-slate-900 focus:ring-0"
+                  style={{ marginTop: 2 }}
                 />
                 <div>
-                  <div className="text-xs font-semibold text-slate-800">
+                  <div className="font-semibold text-primary" style={{ fontSize: '0.75rem' }}>
                     Visualizar Dados Financeiros (DRE, Faturamento e Caixa)
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-muted" style={{ fontSize: '0.6875rem' }}>
                     Permite ver transações bancárias, receita bruta/líquida e despesas da clínica.
                   </div>
                 </div>
               </label>
 
-              <label className="flex items-start gap-3 p-3 border border-slate-200 rounded hover:bg-slate-50 cursor-pointer">
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 12,
+                  padding: 12,
+                  border: '1px solid var(--border-light)',
+                  borderRadius: 'var(--radius-sm)',
+                  cursor: 'pointer',
+                  backgroundColor: 'var(--bg-primary)',
+                }}
+              >
                 <input
                   type="checkbox"
                   checked={currentPermissions.can_view_clinical_kpis}
                   onChange={() => handleToggle('can_view_clinical_kpis')}
-                  className="mt-0.5 rounded border-slate-300 text-slate-900 focus:ring-0"
+                  style={{ marginTop: 2 }}
                 />
                 <div>
-                  <div className="text-xs font-semibold text-slate-800">
+                  <div className="font-semibold text-primary" style={{ fontSize: '0.75rem' }}>
                     Visualizar KPIs Clínicos & Ocupação
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-muted" style={{ fontSize: '0.6875rem' }}>
                     Acesso a taxas de comparecimento, no-show, tempo de espera na fila e produtividade médica.
                   </div>
                 </div>
               </label>
 
-              <label className="flex items-start gap-3 p-3 border border-slate-200 rounded hover:bg-slate-50 cursor-pointer">
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 12,
+                  padding: 12,
+                  border: '1px solid var(--border-light)',
+                  borderRadius: 'var(--radius-sm)',
+                  cursor: 'pointer',
+                  backgroundColor: 'var(--bg-primary)',
+                }}
+              >
                 <input
                   type="checkbox"
                   checked={currentPermissions.can_manage_leads_inbox}
                   onChange={() => handleToggle('can_manage_leads_inbox')}
-                  className="mt-0.5 rounded border-slate-300 text-slate-900 focus:ring-0"
+                  style={{ marginTop: 2 }}
                 />
                 <div>
-                  <div className="text-xs font-semibold text-slate-800">
+                  <div className="font-semibold text-primary" style={{ fontSize: '0.75rem' }}>
                     Central de Atendimento & Agendamento Omnichannel
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-muted" style={{ fontSize: '0.6875rem' }}>
                     Permite atender conversas de WhatsApp, gerenciar Leads e agendar consultas diretamente.
                   </div>
                 </div>
               </label>
 
-              <label className="flex items-start gap-3 p-3 border border-slate-200 rounded hover:bg-slate-50 cursor-pointer">
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 12,
+                  padding: 12,
+                  border: '1px solid var(--border-light)',
+                  borderRadius: 'var(--radius-sm)',
+                  cursor: 'pointer',
+                  backgroundColor: 'var(--bg-primary)',
+                }}
+              >
                 <input
                   type="checkbox"
                   checked={currentPermissions.can_manage_marketing}
                   onChange={() => handleToggle('can_manage_marketing')}
-                  className="mt-0.5 rounded border-slate-300 text-slate-900 focus:ring-0"
+                  style={{ marginTop: 2 }}
                 />
                 <div>
-                  <div className="text-xs font-semibold text-slate-800">
+                  <div className="font-semibold text-primary" style={{ fontSize: '0.75rem' }}>
                     Gerenciar Marketing, Pixels e Conversões CAPI
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-muted" style={{ fontSize: '0.6875rem' }}>
                     Controle de orçamentos, disparo de eventos offline da Meta e atribuição de campanhas.
                   </div>
                 </div>
               </label>
 
-              <label className="flex items-start gap-3 p-3 border border-slate-200 rounded hover:bg-slate-50 cursor-pointer">
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 12,
+                  padding: 12,
+                  border: '1px solid var(--border-light)',
+                  borderRadius: 'var(--radius-sm)',
+                  cursor: 'pointer',
+                  backgroundColor: 'var(--bg-primary)',
+                }}
+              >
                 <input
                   type="checkbox"
-                  checked={currentPermissions.can_SingleSignOn_to_clinic}
-                  onChange={() => handleToggle('can_SingleSignOn_to_clinic')}
-                  className="mt-0.5 rounded border-slate-300 text-slate-900 focus:ring-0"
+                  checked={currentPermissions.can_singlesignon_to_clinic}
+                  onChange={() => handleToggle('can_singlesignon_to_clinic')}
+                  style={{ marginTop: 2 }}
                 />
                 <div>
-                  <div className="text-xs font-semibold text-slate-800">
+                  <div className="font-semibold text-primary" style={{ fontSize: '0.75rem' }}>
                     Acesso Direto ao CRM Doctte (Single Sign-On)
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-muted" style={{ fontSize: '0.6875rem' }}>
                     Permite saltar para o CRM individual da unidade já logado com permissão operacional.
                   </div>
                 </div>
@@ -211,20 +305,21 @@ export default function MemberPermissionsModal({ member, clinicAssets = [], isOp
         </div>
 
         {/* Modal Footer */}
-        <div className="h-14 px-6 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0 bg-white">
+        <div className="modal-footer">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded hover:bg-slate-50 transition-colors"
+            className="btn btn-secondary"
           >
             Cancelar
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded hover:bg-slate-800 transition-colors"
+            disabled={saving}
+            className="btn btn-primary"
           >
-            Salvar Permissões
+            {saving ? 'Salvando...' : 'Salvar Permissões'}
           </button>
         </div>
       </div>

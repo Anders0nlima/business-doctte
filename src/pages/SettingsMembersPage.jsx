@@ -3,8 +3,42 @@ import { useBusinessAuth } from '../contexts/BusinessAuthContext';
 import { multiClinicService } from '../services/multiClinicAnalyticsService';
 import MemberPermissionsModal from '../components/settings/MemberPermissionsModal';
 import LoadingSpinner from '../components/common/LoadingSpinner';
-import { Users, Shield, Plus, Settings2, CheckCircle2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { Settings2 } from 'lucide-react';
+import './SettingsMembersPage.css';
+
+function getMemberInitials(member) {
+  const label = member?.display_name || member?.email || 'M';
+  return String(label)
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0] || '')
+    .join('')
+    .toUpperCase() || 'M';
+}
+
+function BusinessMemberAvatar({ member }) {
+  const [failed, setFailed] = useState(false);
+
+  if (member?.avatar_url && !failed) {
+    return (
+      <div className="sm-avatar-wrap">
+        <img
+          src={member.avatar_url}
+          alt={member.display_name || member.email || 'Membro'}
+          className="sm-avatar-img"
+          onError={() => setFailed(true)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="sm-avatar-wrap sm-avatar-fallback">
+      {getMemberInitials(member)}
+    </div>
+  );
+}
 
 export default function SettingsMembersPage() {
   const { currentOrg, connectedClinics } = useBusinessAuth();
@@ -25,14 +59,14 @@ export default function SettingsMembersPage() {
     loadMembers();
   }, [currentOrg?.id]);
 
-  const handleSavePermissions = (memberId, permissionsMap) => {
-    // Atualiza estado local
+  const handleSavePermissions = async (memberId, permissionsMap) => {
+    const savedRows = await multiClinicService.saveMemberAssetPermissions(memberId, permissionsMap);
     setMembers((prev) =>
       prev.map((m) => {
         if (m.id !== memberId) return m;
         return {
           ...m,
-          permissionsMap,
+          business_member_asset_permissions: savedRows,
         };
       })
     );
@@ -41,69 +75,82 @@ export default function SettingsMembersPage() {
   if (loading) return <LoadingSpinner message="Carregando equipe e permissões..." />;
 
   return (
-    <div className="space-y-6">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-bold text-primary">
             Pessoas e Permissões do Negócio
           </h1>
-          <p className="text-xs text-slate-500">
-            Controle de acesso granular por clínica vinculada (Estilo Meta Business Suite)
+          <p className="text-xs text-muted">
+            Controle de acesso granular por clínica vinculada
           </p>
         </div>
       </div>
 
-      {/* Members List Table */}
-      <div className="bg-white border border-slate-200 rounded-lg p-5">
+      <div className="card">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+          <h3 className="text-xs font-bold text-primary" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             Membros Corporativos ({members.length})
           </h3>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+        <div style={{ overflowX: 'auto' }}>
+          <table className="data-table">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
-                <th className="py-2 px-3 font-semibold">Nome / E-mail</th>
-                <th className="py-2 px-3 font-semibold">Função Corporativa</th>
-                <th className="py-2 px-3 font-semibold">Escopo de Ativos</th>
-                <th className="py-2 px-3 font-semibold text-right">Permissões</th>
+              <tr>
+                <th>Membro</th>
+                <th>Função Corporativa</th>
+                <th>Escopo de Ativos</th>
+                <th style={{ textAlign: 'right' }}>Permissões</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {members.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="py-4 text-center text-slate-400">
+                  <td colSpan={4} style={{ padding: 24, textAlign: 'center' }} className="text-muted">
                     Nenhum membro cadastrado nesta organização.
                   </td>
                 </tr>
               ) : (
                 members.map((member) => (
-                  <tr key={member.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3 px-3">
-                      <div className="font-semibold text-slate-900">
-                        {member.display_name || member.email}
+                  <tr key={member.id}>
+                    <td>
+                      <div className="sm-member-cell">
+                        <BusinessMemberAvatar member={member} />
+                        <div>
+                          <div className="sm-member-name-row">
+                            <span className="font-semibold text-primary">
+                              {member.display_name || member.email}
+                            </span>
+                            {member.doctte_id && (
+                              <span className="sm-doctte-chip">{member.doctte_id}</span>
+                            )}
+                          </div>
+                          <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                            {member.email}
+                            {member.specialty ? ` · ${member.specialty}` : ''}
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-[10px] text-slate-400">{member.email}</div>
                     </td>
-                    <td className="py-3 px-3">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 capitalize">
+                    <td>
+                      <span className="badge badge-neutral" style={{ textTransform: 'capitalize' }}>
                         {member.business_role?.replace('_', ' ')}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-slate-600">
+                    <td style={{ color: 'var(--text-secondary)' }}>
                       {member.has_all_clinics_access
                         ? 'Todas as Clínicas (Acesso Total)'
                         : 'Atribuição Granular por Ativo'}
                     </td>
-                    <td className="py-3 px-3 text-right">
+                    <td style={{ textAlign: 'right' }}>
                       <button
                         type="button"
                         onClick={() => setSelectedMemberForPerms(member)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline"
+                        className="btn btn-ghost"
+                        style={{ padding: '4px 8px', fontSize: '0.75rem', color: 'var(--accent-primary)' }}
                       >
-                        <Settings2 className="w-3.5 h-3.5" />
+                        <Settings2 style={{ width: 14, height: 14, marginRight: 4 }} />
                         <span>Gerenciar Ativos</span>
                       </button>
                     </td>
@@ -115,7 +162,6 @@ export default function SettingsMembersPage() {
         </div>
       </div>
 
-      {/* 2-Column Permissions Assignment Modal */}
       <MemberPermissionsModal
         member={selectedMemberForPerms}
         clinicAssets={connectedClinics}

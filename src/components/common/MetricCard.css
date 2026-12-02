@@ -1,0 +1,128 @@
+.metric-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 1.125rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+  transition: all var(--transition-smooth);
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: #cbd5e1;
+}
+
+/* Subtle 3px top accent line matching CRM Doctte */
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  opacity: 0.9;
+}
+
+.variant-neutral::before { background: #94a3b8; }
+.variant-brand::before { background: var(--accent-primary); }
+.variant-positive::before { background: var(--success); }
+.variant-warning::before { background: var(--warning); }
+.variant-negative::before { background: var(--danger); }
+.variant-purple::before { background: #8b5cf6; }
+
+.metric-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.metric-card-title {
+  font-size: 0.7188rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.metric-card-icon-box {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.variant-neutral .metric-card-icon-box {
+  background: rgba(148, 163, 184, 0.12);
+  color: #475569;
+}
+
+.variant-brand .metric-card-icon-box {
+  background: rgba(0, 113, 227, 0.08);
+  color: var(--accent-primary);
+}
+
+.variant-positive .metric-card-icon-box {
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+}
+
+.variant-warning .metric-card-icon-box {
+  background: rgba(245, 158, 11, 0.1);
+  color: #d97706;
+}
+
+.variant-negative .metric-card-icon-box {
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
+
+.variant-purple .metric-card-icon-box {
+  background: rgba(139, 92, 246, 0.1);
+  color: #7c3aed;
+}
+
+.metric-card-value-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.metric-card-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.variant-positive .metric-card-value { color: #059669; }
+.variant-negative .metric-card-value { color: #dc2626; }
+
+.metric-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+  margin-top: 4px;
+}
+
+.metric-card-sub {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.metric-card-helper {
+  color: var(--text-muted);
+}

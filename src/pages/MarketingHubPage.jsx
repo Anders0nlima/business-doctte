@@ -1,161 +1,174 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useBusinessAuth } from '../contexts/BusinessAuthContext';
-import { multiClinicService } from '../services/multiClinicAnalyticsService';
-import { formatCurrencyBRL, formatPercentage } from '../utils/multiClinicHelpers';
+import { useMultiClinicData } from '../hooks/useMultiClinicData';
+import {
+  formatCurrencyBRL,
+  formatPercentage,
+  summarizeMarketingNetwork,
+} from '../utils/multiClinicHelpers';
 import MetricCard from '../components/common/MetricCard';
 import LoadingSpinner from '../components/common/LoadingSpinner';
+import { CRM_APP_URL } from '../lib/supabase';
 import {
-  Megaphone,
   Radio,
   CheckCircle,
   AlertCircle,
   TrendingUp,
   Share2,
-  RefreshCw,
   ExternalLink,
 } from 'lucide-react';
-import { toast } from 'sonner';
+
+const NORMALIZED_CRM_URL = String(CRM_APP_URL || 'https://app.doctte.com').replace(/\/$/, '');
+
+const STATUS_BADGE = {
+  active: { label: 'CAPI & Eventos Ativos', cls: 'badge-green' },
+  partial: { label: 'Pixel Parcial (Eventos off)', cls: 'badge-amber' },
+  unconfigured: { label: 'Não Configurado no CRM', cls: 'badge-neutral' },
+};
 
 export default function MarketingHubPage() {
   const { selectedClinicIds, connectedClinics } = useBusinessAuth();
-
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState({
-    marketingIntegrations: [],
-    leads: [],
-    transactions: [],
-  });
-
-  useEffect(() => {
-    async function loadData() {
-      setLoading(true);
-      const res = await multiClinicService.fetchMultiClinicData(selectedClinicIds);
-      setData(res);
-      setLoading(false);
-    }
-    loadData();
-  }, [selectedClinicIds]);
+  const { data, loading } = useMultiClinicData(selectedClinicIds);
 
   const activeClinics = connectedClinics.filter((c) => selectedClinicIds.includes(c.clinic_id));
-
-  // Simular disparo manual de evento CAPI
-  const handleTriggerCapi = (clinicName) => {
-    toast.success(`Evento de conversão CAPI disparado para Meta Business (${clinicName})!`);
-  };
 
   if (loading) return <LoadingSpinner message="Carregando integradores de tráfego e Meta CAPI..." />;
 
   const totalLeads = data.leads.length;
-  const wonLeads = data.leads.filter((l) => l.stage === 'won' || l.stage === 'scheduled').length;
-  const totalRevenue = data.transactions
-    .filter((t) => t.type === 'income' && t.status === 'paid')
-    .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  const wonLeads = data.leads.filter((l) => l.converted_patient_id || l.stage === 'won' || l.stage === 'scheduled').length;
+  const summary = summarizeMarketingNetwork({
+    activeClinics,
+    marketingIntegrations: data.marketingIntegrations,
+    leads: data.leads,
+    appointments: data.appointments,
+    transactions: data.transactions,
+  });
+
+  const healthyCount = summary.configuredCount;
+  const healthBadge = activeClinics.length === 0
+    ? 'Sem unidades'
+    : `${healthyCount}/${activeClinics.length} Configuradas`;
 
   return (
-    <div className="space-y-6">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-bold text-primary">
             Central de Tráfego, Pixels & Conversões CAPI
           </h1>
-          <p className="text-xs text-slate-500">
-            Gerenciamento consolidado de Meta Pixel, Google Ads e Atribuição de Caixa
+          <p className="text-xs text-muted">
+            Monitoramento consolidado de Meta Pixel, Google Ads e atribuição real de campanhas
           </p>
         </div>
       </div>
 
       {/* Top Metrics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
         <MetricCard
-          title="Leads Captados no Período"
+          title="Leads & Origem no Período"
           value={totalLeads}
-          subvalue={`Agendados / Convertidos: ${wonLeads}`}
+          subvalue={`Convertidos: ${wonLeads} • Rastreados UTM/Click: ${summary.trackedAppointmentsCount}`}
           badgeText={`${formatPercentage(totalLeads > 0 ? (wonLeads / totalLeads) * 100 : 0)} Tx. Conv.`}
-          badgeType="positive"
+          badgeType={wonLeads > 0 ? 'positive' : 'neutral'}
           icon={TrendingUp}
           helperText="Tráfego Pago & Orgânico"
         />
 
         <MetricCard
           title="Receita Atribuída ao Tráfego"
-          value={formatCurrencyBRL(totalRevenue * 0.65)}
-          subvalue="Eventos Purchase confirmados"
-          badgeText="Atribuição 7 dias"
-          badgeType="brand"
+          value={formatCurrencyBRL(summary.attributedRevenue)}
+          subvalue={`Base total paga: ${formatCurrencyBRL(summary.totalPaidRevenue)}`}
+          badgeText={summary.attributedRevenue > 0 ? 'Atribuição Real' : 'Sem UTM/Origem'}
+          badgeType={summary.attributedRevenue > 0 ? 'brand' : 'neutral'}
           icon={Share2}
-          helperText="Cruzamento CRM x CAPI"
+          helperText="Cruzamento CRM x Origem"
         />
 
         <MetricCard
           title="Status de Pixels da Rede"
-          value={`${activeClinics.length} Ativos`}
-          subvalue="Meta CAPI + Google Ads"
-          badgeText="100% Saudável"
-          badgeType="positive"
+          value={`${summary.activeEventsCount} CAPI Ativo`}
+          subvalue={`Total de unidades selecionadas: ${activeClinics.length}`}
+          badgeText={healthBadge}
+          badgeType={healthyCount > 0 ? 'positive' : 'neutral'}
           icon={Radio}
-          helperText="Heartbeat Server-side"
+          helperText="Meta CAPI & Google Tag"
         />
       </div>
 
       {/* Pixels and Conversions per Clinic Table */}
-      <div className="bg-white border border-slate-200 rounded-lg p-5">
+      <div className="card">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-primary" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Status de Integração por Unidade
             </h3>
-            <p className="text-[11px] text-slate-400">
-              Configurações de Meta Conversions API (CAPI) e Pixels das clínicas conectadas
+            <p className="text-xs text-muted">
+              Status real das integrações configuradas nas clínicas conectadas (tokens OAuth isolados)
             </p>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+        <div style={{ overflowX: 'auto' }}>
+          <table className="data-table">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
-                <th className="py-2 px-3 font-semibold">Clínica</th>
-                <th className="py-2 px-3 font-semibold">Meta Pixel ID</th>
-                <th className="py-2 px-3 font-semibold">Status CAPI (Server-Side)</th>
-                <th className="py-2 px-3 font-semibold text-right">Leads da Unidade</th>
-                <th className="py-2 px-3 font-semibold text-right">Ação</th>
+              <tr>
+                <th>Clínica</th>
+                <th>Meta Pixel / Google Tag</th>
+                <th>Status CAPI & Eventos</th>
+                <th style={{ textAlign: 'right' }}>Leads da Unidade</th>
+                <th style={{ textAlign: 'right' }}>Configuração</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {activeClinics.map((asset) => {
-                const name = asset.alias_name || asset.clinic?.name || 'Clínica';
-                const cLeads = data.leads.filter((l) => l.clinic_id === asset.clinic_id).length;
-                return (
-                  <tr key={asset.clinic_id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3 px-3">
-                      <div className="font-semibold text-slate-900">{name}</div>
-                      <div className="text-[10px] text-slate-400">{asset.clinic?.cnpj || 'Sem CNPJ'}</div>
-                    </td>
-                    <td className="py-3 px-3 font-mono text-slate-600">
-                      PIXEL-{asset.clinic_id.substring(0, 8).toUpperCase()}
-                    </td>
-                    <td className="py-3 px-3">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <CheckCircle className="w-3 h-3 text-emerald-600" />
-                        Conectado & Ativo
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-right font-medium text-slate-800">
-                      {cLeads} leads
-                    </td>
-                    <td className="py-3 px-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleTriggerCapi(name)}
-                        className="text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline"
-                      >
-                        Testar CAPI
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
+            <tbody>
+              {summary.clinicStatuses.length === 0 ? (
+                <tr>
+                  <td colSpan={5} style={{ padding: 24, textAlign: 'center' }} className="text-muted">
+                    Nenhuma unidade selecionada no filtro atual.
+                  </td>
+                </tr>
+              ) : (
+                summary.clinicStatuses.map((unit) => {
+                  const statusMeta = STATUS_BADGE[unit.integrationStatus] || STATUS_BADGE.unconfigured;
+                  return (
+                    <tr key={unit.clinicId}>
+                      <td>
+                        <div className="font-semibold text-primary">{unit.clinicName}</div>
+                        <div className="text-xs text-muted" style={{ fontSize: '0.6875rem' }}>{unit.cnpj}</div>
+                      </td>
+                      <td style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                        <div>Meta: {unit.metaPixelId || 'Não configurado'}</div>
+                        <div className="text-muted">Google: {unit.googleTagId || 'Não configurado'}</div>
+                      </td>
+                      <td>
+                        <span className={`badge ${statusMeta.cls} flex items-center gap-1`} style={{ width: 'fit-content' }}>
+                          {unit.integrationStatus === 'active' ? (
+                            <CheckCircle style={{ width: 12, height: 12 }} />
+                          ) : (
+                            <AlertCircle style={{ width: 12, height: 12 }} />
+                          )}
+                          {statusMeta.label}
+                        </span>
+                      </td>
+                      <td style={{ textAlign: 'right', fontWeight: 600, color: 'var(--text-primary)' }}>
+                        {unit.leadsCount} leads
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <a
+                          href={`${NORMALIZED_CRM_URL}/settings`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-ghost"
+                          style={{ padding: '4px 8px', fontSize: '0.75rem', color: 'var(--accent-primary)', display: 'inline-flex', alignItems: 'center', gap: 4, textDecoration: 'none' }}
+                        >
+                          <span>Configurar no CRM</span>
+                          <ExternalLink style={{ width: 12, height: 12 }} />
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

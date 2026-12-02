@@ -1,0 +1,183 @@
+/* ====================================================
+   DRE STATEMENT TABLE — Multi-Clinic Enterprise Design
+   ==================================================== */
+
+.dre-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.dre-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-bottom: 0.875rem;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.dre-header-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-primary);
+}
+
+.dre-header-subtitle {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* Margin Indicator Bar */
+.dre-margin-box {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 0.875rem 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dre-margin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.dre-margin-track {
+  width: 100%;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  position: relative;
+}
+
+.dre-margin-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width var(--transition-smooth);
+}
+
+.dre-margin-fill.positive {
+  background: var(--success);
+}
+
+.dre-margin-fill.negative {
+  background: var(--danger);
+}
+
+/* DRE Rows Hierarchy */
+.dre-table {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.dre-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast);
+}
+
+.dre-row:hover {
+  background-color: var(--bg-secondary);
+}
+
+.dre-row-revenue {
+  font-weight: 600;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-light);
+  padding-bottom: 0.75rem;
+}
+
+.dre-row-revenue .dre-val {
+  color: #059669;
+  font-weight: 700;
+}
+
+.dre-row-deduction {
+  padding-left: 1.75rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.dre-row-deduction .dre-val {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.dre-row-subtotal {
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  margin: 0.25rem 0;
+}
+
+.dre-row-subtotal .dre-val {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.dre-row-total {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-light);
+  border-left: 4px solid var(--accent-primary);
+  padding: 0.875rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.dre-row-total.positive {
+  border-left-color: var(--success);
+}
+
+.dre-row-total.positive .dre-val {
+  color: #059669;
+}
+
+.dre-row-total.negative {
+  border-left-color: var(--danger);
+}
+
+.dre-row-total.negative .dre-val {
+  color: #dc2626;
+}
+
+/* Didactic Empty/Info Banner */
+.dre-didactic-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  background-color: rgba(0, 113, 227, 0.04);
+  border: 1px solid rgba(0, 113, 227, 0.15);
+  border-radius: var(--radius-md);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.dre-didactic-banner-icon {
+  color: var(--accent-primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}

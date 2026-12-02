@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useBusinessAuth } from '../../contexts/BusinessAuthContext';
 import { supabase } from '../../lib/supabase';
-import { X, Building2, KeyRound, ShieldCheck, CheckCircle2 } from 'lucide-react';
-import { formatShortCode, isValidShortCode, isValidConnectionPin } from '../../utils/multiClinicHelpers';
+import { X, Building2, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { formatShortCode, isValidConnectionPin } from '../../utils/multiClinicHelpers';
 import { toast } from 'sonner';
 
 export default function ConnectClinicModal({ isOpen, onClose }) {
-  const { connectClinic } = useBusinessAuth();
+  const { connectClinic, connectedClinics } = useBusinessAuth();
 
   const [identifier, setIdentifier] = useState('');
   const [pin, setPin] = useState('');
@@ -14,6 +14,12 @@ export default function ConnectClinicModal({ isOpen, onClose }) {
   const [regionGroup, setRegionGroup] = useState('');
   const [loading, setLoading] = useState(false);
   const [ownedClinics, setOwnedClinics] = useState([]);
+
+  const linkedClinicIds = new Set(
+    (connectedClinics || [])
+      .filter((a) => a.connection_status === 'active' || a.connection_status === 'pending_approval')
+      .map((a) => a.clinic_id)
+  );
 
   useEffect(() => {
     async function loadOwned() {
@@ -55,7 +61,6 @@ export default function ConnectClinicModal({ isOpen, onClose }) {
 
   const handleIdentifierChange = (e) => {
     const val = e.target.value.trim();
-    // Auto-formata se o usuário começar com DOC ou digitar letras/números
     if (!val.includes('-') && val.length <= 6) {
       setIdentifier(formatShortCode(val) || val);
     } else {
@@ -105,149 +110,167 @@ export default function ConnectClinicModal({ isOpen, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-lg w-full max-w-lg shadow-sm overflow-hidden">
+    <div className="modal-overlay">
+      <div className="modal-box" style={{ maxWidth: 520 }}>
         {/* Modal Header */}
-        <div className="h-14 px-6 border-b border-slate-200 flex items-center justify-between">
+        <div className="modal-header">
           <div className="flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-slate-700" strokeWidth={1.75} />
-            <h3 className="text-sm font-bold text-slate-900">
-              Conectar Ativo / Clínica por ID
-            </h3>
+            <Building2 style={{ width: 18, height: 18, color: 'var(--text-secondary)' }} strokeWidth={1.75} />
+            <h2>Conectar Ativo / Clínica por ID</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 p-1 rounded"
+            className="modal-close"
           >
-            <X className="w-4 h-4" />
+            <X style={{ width: 16, height: 16 }} />
           </button>
         </div>
 
         {/* Modal Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div className="bg-slate-50 border border-slate-200 rounded p-3 text-xs text-slate-600 space-y-1">
-            <div className="font-semibold text-slate-800 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-              Como funciona a conexão (Estilo Meta Business Suite):
-            </div>
-            <p>
-              Insira o <strong>Doctte ID</strong> da clínica (UUID ou código <code className="bg-white px-1 border border-slate-200 rounded">DOC-XXXXXX</code>) e o PIN de pareamento gerado nas configurações da unidade.
-            </p>
-          </div>
-
-          {ownedClinics.length > 0 && (
-            <div className="bg-blue-50 border border-blue-200 rounded p-3 text-xs space-y-2">
-              <div className="font-semibold text-blue-900 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
-                <span>Clínicas que você já administra no CRM:</span>
+        <form onSubmit={handleSubmit}>
+          <div className="modal-body">
+            <div
+              style={{
+                backgroundColor: 'var(--bg-secondary)',
+                border: '1px solid var(--border-light)',
+                borderRadius: 'var(--radius-sm)',
+                padding: '12px 14px',
+                fontSize: '0.75rem',
+                color: 'var(--text-secondary)',
+                marginBottom: 16,
+              }}
+            >
+              <div className="font-semibold text-primary flex items-center gap-2" style={{ marginBottom: 4 }}>
+                <ShieldCheck style={{ width: 15, height: 15, color: 'var(--accent-primary)' }} />
+                Como funciona a conexão (Estilo Meta Business Suite):
               </div>
-              <div className="space-y-1.5 max-h-36 overflow-y-auto">
-                {ownedClinics.map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex items-center justify-between bg-white p-2 rounded border border-blue-100 hover:border-blue-300 transition-colors"
-                  >
-                    <div className="truncate mr-2">
-                      <span className="font-semibold text-slate-800">{c.name}</span>
-                      <span className="ml-1.5 font-mono text-[10px] text-slate-500">
-                        [{c.short_code || c.id?.substring(0, 8)}]
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIdentifier(c.short_code || c.id);
-                        if (c.business_connection_pin) {
-                          setPin(c.business_connection_pin);
-                        }
-                        toast.info(`Clínica ${c.name} selecionada!`);
+              <p>
+                Insira o <strong>Doctte ID</strong> da clínica (UUID ou código <code style={{ backgroundColor: 'white', padding: '1px 4px', border: '1px solid var(--border-light)', borderRadius: 4 }}>DOC-XXXXXX</code>) e o PIN de pareamento gerado nas configurações da unidade.
+              </p>
+            </div>
+
+            {ownedClinics.some((c) => !linkedClinicIds.has(c.id)) && (
+              <div
+                style={{
+                  backgroundColor: 'var(--info-bg)',
+                  border: '1px solid var(--info-border)',
+                  borderRadius: 'var(--radius-sm)',
+                  padding: 12,
+                  fontSize: '0.75rem',
+                  marginBottom: 16,
+                }}
+              >
+                <div className="font-semibold text-primary flex items-center gap-2" style={{ marginBottom: 8 }}>
+                  <CheckCircle2 style={{ width: 15, height: 15, color: 'var(--info)' }} />
+                  <span>Clínicas disponíveis que você administra no CRM:</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 140, overflowY: 'auto' }}>
+                  {ownedClinics
+                    .filter((c) => !linkedClinicIds.has(c.id))
+                    .map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between"
+                      style={{
+                        backgroundColor: '#ffffff',
+                        padding: '6px 10px',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px solid var(--border-light)',
                       }}
-                      className="px-2.5 py-1 bg-slate-900 text-white rounded text-[10px] font-semibold hover:bg-slate-800 shrink-0"
                     >
-                      Selecionar
-                    </button>
-                  </div>
-                ))}
+                      <div className="truncate" style={{ marginRight: 8 }}>
+                        <span className="font-semibold text-primary">{c.name}</span>
+                        <span className="text-muted text-xs" style={{ marginLeft: 6, fontFamily: 'monospace' }}>
+                          [{c.short_code || c.id?.substring(0, 8)}]
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIdentifier(c.short_code || c.id);
+                          if (c.business_connection_pin) {
+                            setPin(c.business_connection_pin);
+                          }
+                          toast.info(`Clínica ${c.name} selecionada!`);
+                        }}
+                        className="btn btn-primary"
+                        style={{ padding: '3px 8px', fontSize: '0.6875rem' }}
+                      >
+                        Selecionar
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Doctte ID da Clínica *
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="Ex: DOC-A1B2C3 ou 40fe2c34-..."
-              value={identifier}
-              onChange={handleIdentifierChange}
-              className="w-full text-xs px-3 py-2 border border-slate-300 rounded focus:outline-none focus:border-slate-600 font-mono"
-            />
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              Encontrado em <em>Configurações &gt; Código de Integração</em> no CRM da clínica.
-            </span>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              PIN de Pareamento da Clínica (6 dígitos)
-            </label>
-            <input
-              type="password"
-              maxLength={6}
-              placeholder="Ex: 849201"
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              className="w-full text-xs px-3 py-2 border border-slate-300 rounded focus:outline-none focus:border-slate-600 font-mono tracking-widest"
-            />
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              Opcional se você já for o dono/administrador dessa clínica no CRM Doctte.
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Apelido da Unidade na Rede
-              </label>
+            <div className="form-group">
+              <label>Doctte ID da Clínica *</label>
               <input
                 type="text"
-                placeholder="Ex: Unidade Jardins"
-                value={aliasName}
-                onChange={(e) => setAliasName(e.target.value)}
-                className="w-full text-xs px-3 py-2 border border-slate-300 rounded focus:outline-none focus:border-slate-600"
+                required
+                placeholder="Ex: DOC-A1B2C3 ou 40fe2c34-..."
+                value={identifier}
+                onChange={handleIdentifierChange}
+                style={{ fontFamily: 'monospace' }}
               />
+              <span className="text-muted" style={{ fontSize: '0.6875rem', marginTop: 2 }}>
+                Encontrado em <em>Configurações &gt; Código de Integração</em> no CRM da clínica.
+              </span>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Agrupador Regional
-              </label>
+            <div className="form-group">
+              <label>PIN de Pareamento da Clínica (6 dígitos)</label>
               <input
-                type="text"
-                placeholder="Ex: São Paulo / Sul"
-                value={regionGroup}
-                onChange={(e) => setRegionGroup(e.target.value)}
-                className="w-full text-xs px-3 py-2 border border-slate-300 rounded focus:outline-none focus:border-slate-600"
+                type="password"
+                maxLength={6}
+                placeholder="Ex: 849201"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                style={{ fontFamily: 'monospace', letterSpacing: '0.1em' }}
               />
+              <span className="text-muted" style={{ fontSize: '0.6875rem', marginTop: 2 }}>
+                Opcional se você já for o dono/administrador dessa clínica no CRM Doctte.
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="form-group">
+                <label>Apelido da Unidade na Rede</label>
+                <input
+                  type="text"
+                  placeholder="Ex: Unidade Jardins"
+                  value={aliasName}
+                  onChange={(e) => setAliasName(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Agrupador Regional</label>
+                <input
+                  type="text"
+                  placeholder="Ex: São Paulo / Sul"
+                  value={regionGroup}
+                  onChange={(e) => setRegionGroup(e.target.value)}
+                />
+              </div>
             </div>
           </div>
 
           {/* Modal Footer */}
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-2">
+          <div className="modal-footer">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded hover:bg-slate-50 transition-colors"
+              className="btn btn-secondary"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded hover:bg-slate-800 transition-colors disabled:opacity-50"
+              className="btn btn-primary"
             >
               {loading ? 'Validando Vínculo...' : 'Conectar Ativo'}
             </button>

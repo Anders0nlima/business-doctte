@@ -1,0 +1,147 @@
+.cu-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cu-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cu-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cu-filter-pill {
+  border: 1px solid var(--border-light);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.cu-filter-pill.active {
+  background: var(--accent-bg);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.cu-search-wrap {
+  position: relative;
+  min-width: 240px;
+}
+
+.cu-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.cu-search-input {
+  padding-left: 32px;
+  height: 34px;
+  font-size: var(--font-size-xs);
+}
+
+.cu-batch-bar {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-left: 3px solid var(--accent-primary);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cu-batch-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cu-batch-title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cu-batch-sub {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.cu-batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cu-table-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.cu-table-scroll {
+  overflow-x: auto;
+}
+
+.cu-unit-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cu-unit-code {
+  font-size: var(--font-size-2xs);
+  color: var(--text-muted);
+  font-family: monospace;
+  margin-top: 2px;
+}
+
+.cu-plan-main {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cu-plan-sub {
+  font-size: var(--font-size-2xs);
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.cu-empty-cell {
+  text-align: center;
+  padding: 28px;
+  color: var(--text-muted);
+}
+
+.cu-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.cu-checkbox:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

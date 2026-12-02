@@ -1,84 +1,136 @@
 import React from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Inbox,
   Megaphone,
   LineChart,
   GitMerge,
-  Settings,
+  Video,
   Building,
   Users,
+  Palette,
+  CreditCard,
   ExternalLink,
   LogOut,
-  ShieldAlert,
 } from 'lucide-react';
 import { useBusinessAuth } from '../../contexts/BusinessAuthContext';
-import { CRM_APP_URL } from '../../lib/supabase';
+import { useBranding } from '../../contexts/BrandingContext';
+import './Sidebar.css';
 
 export default function Sidebar() {
-  const { user, signOut, currentOrg } = useBusinessAuth();
+  const { user, signOut } = useBusinessAuth();
+  const { branding, effectiveCrmOrigin } = useBranding();
 
-  const navItemClass = ({ isActive }) =>
-    `flex items-center gap-3 px-3 py-2 text-xs font-medium rounded transition-colors ${
-      isActive
-        ? 'bg-slate-200 text-slate-900 font-semibold'
-        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-    }`;
+  const isWhitelabel = Boolean(branding?.is_whitelabel);
+  const brandTitle = isWhitelabel ? branding.brand_name : 'Business Doctte';
+  const brandSubtitle = isWhitelabel ? (branding.tagline || 'Gestão Corporativa') : 'Meta Suite Saúde';
+  const brandInitial = (brandTitle || 'B').trim().charAt(0).toUpperCase();
+  const crmLinkLabel = isWhitelabel ? `Abrir no ${branding.short_name || branding.brand_name}` : 'Abrir no CRM Doctte';
 
   return (
-    <aside className="w-60 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0 select-none">
+    <aside className="business-sidebar">
       <div>
         {/* Top Brand Header */}
-        <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 bg-slate-900 rounded flex items-center justify-center text-white text-xs font-bold">
-              B
-            </div>
-            <div>
-              <span className="text-sm font-bold tracking-tight text-slate-900">
-                Business Doctte
-              </span>
-              <span className="block text-[10px] text-slate-400 uppercase font-medium">
-                Meta Suite Saúde
-              </span>
-            </div>
+        <div className="sidebar-brand-header">
+          <div className="flex items-center gap-2 min-w-0">
+            {isWhitelabel && branding.logo_light_url ? (
+              <img
+                src={branding.logo_light_url}
+                alt={brandTitle}
+                style={{ maxHeight: 28, maxWidth: 168, objectFit: 'contain' }}
+              />
+            ) : (
+              <>
+                {isWhitelabel ? (
+                  <div
+                    className="sidebar-brand-icon"
+                    style={{ backgroundColor: 'var(--accent-primary)', color: 'var(--accent-contrast-text)' }}
+                  >
+                    {brandInitial}
+                  </div>
+                ) : (
+                  <img
+                    src="/logo-business-doctte.png"
+                    alt={brandTitle}
+                    className="sidebar-brand-logo-img"
+                  />
+                )}
+                <div className="min-w-0">
+                  <span className="sidebar-brand-title truncate" style={{ display: 'block' }}>
+                    {brandTitle}
+                  </span>
+                  <span className="sidebar-brand-subtitle truncate">
+                    {brandSubtitle}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
         {/* Navigation Section */}
-        <div className="p-3 space-y-6">
+        <div className="sidebar-nav-container">
           <div>
-            <div className="px-3 pb-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+            <div className="sidebar-group-title">
               Gestão Centralizada
             </div>
-            <nav className="space-y-0.5">
-              <NavLink to="/" end className={navItemClass}>
+            <nav className="sidebar-nav-list">
+              <NavLink
+                to="/"
+                end
+                className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+              >
                 <LayoutDashboard className="w-4 h-4" strokeWidth={1.75} />
                 <span>Visão Geral Executiva</span>
               </NavLink>
 
-              <NavLink to="/inbox" className={navItemClass}>
+              <NavLink
+                to="/inbox"
+                className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+              >
                 <Inbox className="w-4 h-4" strokeWidth={1.75} />
                 <div className="flex-1 flex items-center justify-between">
                   <span>Caixa de Entrada</span>
-                  <span className="text-[10px] px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded">
+                  <span className="badge badge-neutral">
                     Omnichannel
                   </span>
                 </div>
               </NavLink>
 
-              <NavLink to="/marketing" className={navItemClass}>
+              <NavLink
+                to="/marketing"
+                className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+              >
                 <Megaphone className="w-4 h-4" strokeWidth={1.75} />
                 <span>Tráfego, Pixels & CAPI</span>
               </NavLink>
 
-              <NavLink to="/dre" className={navItemClass}>
+              <NavLink
+                to="/dre"
+                className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+              >
                 <LineChart className="w-4 h-4" strokeWidth={1.75} />
                 <span>DRE Multi-Clínica</span>
               </NavLink>
 
-              <NavLink to="/cross-clinic" className={navItemClass}>
+              <NavLink
+                to="/virtual-queue"
+                className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+              >
+                <Video className="w-4 h-4" strokeWidth={1.75} />
+                <div className="flex-1 flex items-center justify-between">
+                  <span>Fila Virtual</span>
+                  <span className="badge badge-blue">
+                    Telemed
+                  </span>
+                </div>
+              </NavLink>
+
+              <NavLink
+                to="/cross-clinic"
+                className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+              >
                 <GitMerge className="w-4 h-4" strokeWidth={1.75} />
                 <span>Rede Compartilhada</span>
               </NavLink>
@@ -86,18 +138,40 @@ export default function Sidebar() {
           </div>
 
           <div>
-            <div className="px-3 pb-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+            <div className="sidebar-group-title">
               Configurações do Negócio
             </div>
-            <nav className="space-y-0.5">
-              <NavLink to="/settings/assets" className={navItemClass}>
+            <nav className="sidebar-nav-list">
+              <NavLink
+                to="/settings/assets"
+                className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+              >
                 <Building className="w-4 h-4" strokeWidth={1.75} />
                 <span>Clínicas Vinculadas</span>
               </NavLink>
 
-              <NavLink to="/settings/members" className={navItemClass}>
+              <NavLink
+                to="/settings/members"
+                className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+              >
                 <Users className="w-4 h-4" strokeWidth={1.75} />
                 <span>Pessoas e Permissões</span>
+              </NavLink>
+
+              <NavLink
+                to="/settings/whitelabel"
+                className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+              >
+                <Palette className="w-4 h-4" strokeWidth={1.75} />
+                <span>Identidade & Marca</span>
+              </NavLink>
+
+              <NavLink
+                to="/subscriptions"
+                className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+              >
+                <CreditCard className="w-4 h-4" strokeWidth={1.75} />
+                <span>Assinaturas & Faturamento</span>
               </NavLink>
             </nav>
           </div>
@@ -105,33 +179,33 @@ export default function Sidebar() {
       </div>
 
       {/* Bottom Section */}
-      <div className="p-3 border-t border-slate-200 space-y-2">
+      <div className="sidebar-bottom-section">
         {/* Direct Link to CRM Doctte */}
         <a
-          href={CRM_APP_URL}
+          href={effectiveCrmOrigin}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded hover:bg-slate-100 transition-colors"
+          className="sidebar-crm-link"
         >
-          <span>Abrir no CRM Doctte</span>
-          <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
+          <span>{crmLinkLabel}</span>
+          <ExternalLink style={{ width: 14, height: 14, color: 'var(--text-muted)' }} />
         </a>
 
         {/* User Card & Logout */}
-        <div className="flex items-center justify-between pt-2 px-1">
-          <div className="truncate max-w-[140px]">
-            <div className="text-xs font-semibold text-slate-800 truncate">
+        <div className="sidebar-user-card">
+          <div className="sidebar-user-info">
+            <div className="sidebar-user-name">
               {user?.user_metadata?.full_name || user?.email?.split('@')[0]}
             </div>
-            <div className="text-[10px] text-slate-400 truncate">{user?.email}</div>
+            <div className="sidebar-user-email">{user?.email}</div>
           </div>
           <button
             type="button"
             onClick={signOut}
             title="Sair do Business Doctte"
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded hover:bg-slate-100 transition-colors"
+            className="sidebar-logout-btn"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut style={{ width: 16, height: 16 }} />
           </button>
         </div>
       </div>

@@ -1,0 +1,51 @@
+.wl-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.wl-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.wl-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wl-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.9fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.wl-editor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.wl-status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1120px) {
+  .wl-main-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,125 +1,243 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Lock, Mail, ArrowRight } from 'lucide-react';
+import { useBusinessAuth } from '../contexts/BusinessAuthContext';
+import { useBranding } from '../contexts/BrandingContext';
+import { translateAuthErrorMessage } from '../utils/authSessionHelpers';
+import {
+  getLoginTimeGreeting,
+  resolveLoginLogoUrl,
+  buildLoginShortcutDocument,
+  getLoginFormCopy,
+  validatePasswordConfirmation,
+} from '../utils/loginTimeHelpers';
+import LoginHeroPanel from '../components/auth/LoginHeroPanel';
+import LoginFormCard from '../components/auth/LoginFormCard';
 import { toast } from 'sonner';
+import './LoginPage.css';
 
 export default function LoginPage() {
+  const [mode, setMode] = useState('login'); // 'login' | 'signup' | 'forgot' | 'recovery'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [isSignUp, setIsSignUp] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
   const navigate = useNavigate();
+
+  const {
+    user,
+    loading: authLoading,
+    loadingOrgs,
+    isPasswordRecovery,
+    clearPasswordRecovery,
+    organizations,
+    refreshOrganizations,
+  } = useBusinessAuth();
+  const { branding, isCustomDomain } = useBranding();
+
+  const timeConfig = useMemo(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const timeParam = params.get('time');
+      const seasonParam = params.get('season');
+      if (timeParam || seasonParam) {
+        return getLoginTimeGreeting(timeParam || new Date(), { season: seasonParam });
+      }
+    }
+    return getLoginTimeGreeting();
+  }, []);
+
+  const isWhitelabelLogin = isCustomDomain && Boolean(branding?.is_whitelabel);
+  const loginBrandTitle = isWhitelabelLogin ? branding.brand_name : 'Business Doctte';
+  const shortName = isWhitelabelLogin ? (branding.short_name || branding.brand_name) : 'Business Doctte';
+  const allowSignUp = isWhitelabelLogin ? Boolean(branding.allow_public_signup) : true;
+
+  const bgMode = isWhitelabelLogin ? (branding?.login_bg_mode || 'time_of_day') : 'time_of_day';
+  const hasCustomBgImage = bgMode === 'custom_image' && Boolean(branding?.login_bg_custom_url);
+  const isNeutralBg = bgMode === 'solid_slate' || bgMode === 'solid_neutral';
+  const effectiveIsNight = isNeutralBg ? false : (hasCustomBgImage ? true : timeConfig.isNight);
+
+  const heroLogoUrl = resolveLoginLogoUrl(branding, isWhitelabelLogin, effectiveIsNight ? 'dark' : 'light');
+  const cardLogoUrl = resolveLoginLogoUrl(branding, isWhitelabelLogin, 'light');
+  const { title, subtitle, submitLabel } = getLoginFormCopy(mode, isWhitelabelLogin);
+
+  useEffect(() => {
+    if (isPasswordRecovery) {
+      setMode('recovery');
+      setErrorMsg('');
+      setInfoMsg('Defina uma nova senha para acessar sua conta.');
+      return;
+    }
+    if (!authLoading && user && !loadingOrgs) {
+      navigate(organizations.length > 0 ? '/' : '/onboarding', { replace: true });
+    }
+  }, [isPasswordRecovery, authLoading, user, loadingOrgs, organizations, navigate]);
+
+  const switchMode = (nextMode) => {
+    setMode(nextMode);
+    setErrorMsg('');
+    setInfoMsg('');
+    setPassword('');
+    setConfirmPassword('');
+  };
+
+  const handleDownloadShortcut = () => {
+    const { filename, content } = buildLoginShortcutDocument(window.location.origin, shortName);
+    const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   const handleAuth = async (e) => {
     e.preventDefault();
-    if (!email || !password) {
-      toast.error('Informe e-mail e senha.');
+    setErrorMsg('');
+    setInfoMsg('');
+
+    if (mode === 'forgot') {
+      if (!email.trim()) {
+        setErrorMsg('Informe seu e-mail corporativo.');
+        return;
+      }
+      setLoading(true);
+      try {
+        const redirectTo = `${window.location.origin}/login`;
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+        if (error) throw error;
+        setInfoMsg('Link de recuperação enviado para o seu e-mail. Verifique também a pasta de spam.');
+        toast.success('E-mail de recuperação enviado.');
+      } catch (err) {
+        const msg = translateAuthErrorMessage(err);
+        setErrorMsg(msg);
+        toast.error(msg);
+      } finally {
+        setLoading(false);
+      }
       return;
+    }
+
+    if (mode === 'recovery') {
+      const validationError = validatePasswordConfirmation(password, confirmPassword, true);
+      if (validationError) {
+        setErrorMsg(validationError);
+        return;
+      }
+      setLoading(true);
+      try {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        toast.success('Senha atualizada com sucesso!');
+        clearPasswordRecovery();
+        const orgs = await refreshOrganizations(user, { silent: false });
+        navigate(orgs && orgs.length > 0 ? '/' : '/onboarding', { replace: true });
+      } catch (err) {
+        const msg = translateAuthErrorMessage(err);
+        setErrorMsg(msg);
+        toast.error(msg);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (!email.trim() || !password) {
+      setErrorMsg('Informe e-mail e senha.');
+      return;
+    }
+
+    if (mode === 'signup') {
+      const validationError = validatePasswordConfirmation(password, confirmPassword, false);
+      if (validationError) {
+        setErrorMsg(validationError);
+        return;
+      }
     }
 
     setLoading(true);
     try {
-      if (isSignUp) {
+      if (mode === 'signup') {
         const { error } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password,
+          options: { data: { account_type: 'business' } },
         });
         if (error) throw error;
         toast.success('Conta criada com sucesso! Faça login.');
-        setIsSignUp(false);
+        setInfoMsg('Conta criada! Entre agora com seu e-mail e senha.');
+        setConfirmPassword('');
+        setMode('login');
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
+        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         toast.success('Login realizado com sucesso!');
-        navigate('/');
+        const orgs = await refreshOrganizations(data.user, { silent: false });
+        navigate(orgs && orgs.length > 0 ? '/' : '/onboarding', { replace: true });
       }
     } catch (err) {
-      toast.error(err.message || 'Falha na autenticação.');
+      const msg = translateAuthErrorMessage(err);
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   };
 
+  const pageBackgroundStyle = isNeutralBg
+    ? { backgroundImage: 'none', backgroundColor: '#f1f5f9' }
+    : hasCustomBgImage
+      ? { backgroundImage: `url(${branding.login_bg_custom_url})` }
+      : { backgroundImage: `url(${timeConfig.bgImage})` };
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-6">
-      <div className="w-full max-w-sm bg-white border border-slate-200 rounded-lg p-8 shadow-sm">
-        <div className="flex items-center gap-2 mb-6">
-          <div className="w-7 h-7 bg-slate-900 rounded flex items-center justify-center text-white text-xs font-bold">
-            B
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Business Doctte</h2>
-            <span className="text-[11px] text-slate-400">Meta Business Suite da Saúde</span>
-          </div>
-        </div>
+    <div
+      className={`login-page period-${isNeutralBg ? 'morning' : timeConfig.period} ${effectiveIsNight ? 'is-night' : ''} ${isNeutralBg ? 'is-whitelabel-neutral' : ''}`}
+      style={pageBackgroundStyle}
+    >
+      <div className="login-backdrop-tint" />
+      <div className="login-layout-wrapper login-animate-in">
+        <LoginHeroPanel
+          heroLogoUrl={heroLogoUrl}
+          loginBrandTitle={loginBrandTitle}
+          isWhitelabelLogin={isWhitelabelLogin}
+          hasCustomBgImage={hasCustomBgImage}
+          isNeutralBg={isNeutralBg}
+          timeConfig={timeConfig}
+          branding={branding}
+        />
 
-        <div className="mb-4">
-          <h3 className="text-sm font-bold text-slate-900">
-            {isSignUp ? 'Criar Conta Executiva' : 'Acesse com seu Login Doctte'}
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Utilize o mesmo e-mail e senha cadastrados no CRM Doctte.
-          </p>
-        </div>
-
-        <form onSubmit={handleAuth} className="space-y-3.5">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              E-mail Corporativo
-            </label>
-            <div className="relative">
-              <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
-              <input
-                type="email"
-                required
-                placeholder="seu.email@doctte.com.br"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full text-xs pl-8 pr-3 py-2 border border-slate-300 rounded focus:outline-none focus:border-slate-600"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Senha
-            </label>
-            <div className="relative">
-              <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
-              <input
-                type="password"
-                required
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full text-xs pl-8 pr-3 py-2 border border-slate-300 rounded focus:outline-none focus:border-slate-600"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded hover:bg-slate-800 transition-colors disabled:opacity-50 mt-2"
-          >
-            <span>{loading ? 'Processando...' : isSignUp ? 'Criar Conta' : 'Entrar na Suite'}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </form>
-
-        <div className="mt-4 pt-4 border-t border-slate-100 text-center">
-          <button
-            type="button"
-            onClick={() => setIsSignUp(!isSignUp)}
-            className="text-xs text-slate-500 hover:text-slate-900 underline"
-          >
-            {isSignUp ? 'Já possui conta? Faça login' : 'Não possui conta? Criar acesso'}
-          </button>
-        </div>
+        <LoginFormCard
+          mode={mode}
+          title={title}
+          subtitle={subtitle}
+          submitLabel={submitLabel}
+          cardLogoUrl={cardLogoUrl}
+          loginBrandTitle={loginBrandTitle}
+          isWhitelabelLogin={isWhitelabelLogin}
+          email={email}
+          password={password}
+          confirmPassword={confirmPassword}
+          showPassword={showPassword}
+          loading={loading}
+          errorMsg={errorMsg}
+          infoMsg={infoMsg}
+          allowSignUp={allowSignUp}
+          poweredByVisible={branding?.powered_by_visible !== false}
+          onEmailChange={(val) => { setEmail(val); if (errorMsg) setErrorMsg(''); }}
+          onPasswordChange={(val) => { setPassword(val); if (errorMsg) setErrorMsg(''); }}
+          onConfirmPasswordChange={(val) => { setConfirmPassword(val); if (errorMsg) setErrorMsg(''); }}
+          onTogglePassword={() => setShowPassword((prev) => !prev)}
+          onSwitchMode={switchMode}
+          onSubmit={handleAuth}
+          onDownloadShortcut={handleDownloadShortcut}
+        />
       </div>
     </div>
   );

@@ -12,10 +12,13 @@ function runStep(name, command, args) {
   console.log(`✅ ${name} concluído com sucesso.\n`);
 }
 
-// 1. Testes Unitários
+// 1. ESLint (Qualidade de Código)
+runStep('Lint (ESLint)', 'npm', ['run', 'lint']);
+
+// 2. Testes Unitários
 runStep('Testes Unitários (node:test)', 'npm', ['run', 'test:unit']);
 
-// 2. Build de Produção
+// 3. Build de Produção
 runStep('Build de Produção (Vite)', 'npm', ['run', 'build']);
 
 console.log('🎉 [Pre-Deploy Check] Todos os testes e compilação de produção passaram com sucesso!');

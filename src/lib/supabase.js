@@ -12,14 +12,16 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   },
 });
 
-export const CRM_APP_URL = import.meta.env.VITE_CRM_APP_URL || 'https://app.doctte.com.br';
+export const CRM_APP_URL = import.meta.env.VITE_CRM_APP_URL || 'https://app.doctte.com';
 
 /**
- * Retorna deep link seguro para abrir uma clínica diretamente no CRM Doctte
+ * Retorna deep link seguro para abrir uma clínica diretamente no CRM Doctte (ou domínio customizado)
  * @param {string} clinicId 
+ * @param {string} [customOrigin]
  * @returns {string}
  */
-export function getCrmDeepLink(clinicId) {
-  if (!clinicId) return CRM_APP_URL;
-  return `${CRM_APP_URL}?switch_clinic=${encodeURIComponent(clinicId)}`;
+export function getCrmDeepLink(clinicId, customOrigin = null) {
+  const baseUrl = (customOrigin || CRM_APP_URL).replace(/\/+$/, '');
+  if (!clinicId) return baseUrl;
+  return `${baseUrl}?switch_clinic=${encodeURIComponent(clinicId)}`;
 }

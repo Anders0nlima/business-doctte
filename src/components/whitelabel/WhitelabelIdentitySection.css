@@ -1,0 +1,129 @@
+.wl-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.wl-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.wl-upload-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.wl-upload-box {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wl-upload-box-dark {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+
+.wl-upload-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wl-upload-title {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.wl-upload-box-dark .wl-upload-title {
+  color: #e2e8f0;
+}
+
+.wl-upload-preview {
+  height: 64px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-light);
+  background: var(--bg-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  overflow: hidden;
+}
+
+.wl-upload-box-dark .wl-upload-preview {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+.wl-upload-preview img {
+  max-height: 46px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.wl-upload-placeholder {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.wl-upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wl-bundle-card {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.wl-bundle-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wl-bundle-thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.wl-bundle-thumb img {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  object-fit: contain;
+}
+
+.wl-bundle-thumb span {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  .wl-form-grid,
+  .wl-upload-grid {
+    grid-template-columns: 1fr;
+  }
+}

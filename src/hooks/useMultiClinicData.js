@@ -1,92 +1,46 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useBusinessAuth } from '../contexts/BusinessAuthContext';
 import { multiClinicService } from '../services/multiClinicAnalyticsService';
 
+const EMPTY_MULTI_CLINIC_DATA = {
+  appointments: [],
+  transactions: [],
+  leads: [],
+  conversations: [],
+  marketingIntegrations: [],
+  queueEntries: [],
+  professionals: [],
+};
+
 /**
- * Hook customizado com deduplicação de requisições em voo (useRef(new Map()))
- * e pausa automática quando a aba está oculta (document.visibilityState === 'hidden').
+ * Hook compartilhado baseado em React Query para consolidar dados multi-clínica.
+ * Deduplica automaticamente chamadas entre abas (Dashboard, DRE, Inbox, Marketing, Cross-Clinic)
+ * e respeita a política de zero polling em segundo plano.
  */
-export function useMultiClinicData(selectedClinicIds = []) {
-  const [data, setData] = useState({
-    appointments: [],
-    transactions: [],
-    leads: [],
-    marketingIntegrations: [],
-    queueEntries: [],
-    professionals: [],
+export function useMultiClinicData(selectedClinicIds = [], { daysBack = 180, businessId: explicitBusinessId = null } = {}) {
+  const { currentOrg } = useBusinessAuth();
+  const businessId = explicitBusinessId || currentOrg?.id || null;
+
+  const sortedIds = Array.isArray(selectedClinicIds)
+    ? [...selectedClinicIds].filter(Boolean).sort()
+    : [];
+  const cacheKey = sortedIds.join(',');
+
+  const query = useQuery({
+    queryKey: ['multi-clinic-data', businessId, cacheKey, daysBack],
+    queryFn: () => multiClinicService.fetchMultiClinicData(sortedIds, { daysBack, businessId }),
+    enabled: sortedIds.length > 0,
+    staleTime: 1000 * 60 * 2,
+    gcTime: 1000 * 60 * 10,
+    refetchOnWindowFocus: false,
+    retry: 1,
   });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const inFlightRequests = useRef(new Map());
-  const cacheKey = selectedClinicIds.slice().sort().join(',');
-
-  const fetchData = useCallback(async () => {
-    // Zero polling ou requests quando a aba estiver minimizada / oculta
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-      return;
-    }
-
-    if (!selectedClinicIds || selectedClinicIds.length === 0) {
-      setData({
-        appointments: [],
-        transactions: [],
-        leads: [],
-        marketingIntegrations: [],
-        queueEntries: [],
-        professionals: [],
-      });
-      setLoading(false);
-      return;
-    }
-
-    // Se já houver uma requisição idêntica em andamento, reaproveita a Promise
-    if (inFlightRequests.current.has(cacheKey)) {
-      try {
-        const cachedResult = await inFlightRequests.current.get(cacheKey);
-        setData(cachedResult);
-      } catch (err) {
-        setError(err.message);
-      }
-      return;
-    }
-
-    setLoading(true);
-    const requestPromise = multiClinicService.fetchMultiClinicData(selectedClinicIds);
-    inFlightRequests.current.set(cacheKey, requestPromise);
-
-    try {
-      const result = await requestPromise;
-      setData(result);
-      setError(null);
-    } catch (err) {
-      console.error('[useMultiClinicData] Erro ao buscar dados:', err);
-      setError(err.message || 'Erro ao carregar dados multi-clínica');
-    } finally {
-      inFlightRequests.current.delete(cacheKey);
-      setLoading(false);
-    }
-  }, [cacheKey, selectedClinicIds]);
-
-  useEffect(() => {
-    fetchData();
-
-    // Listener para retomar fetch automaticamente quando a aba voltar a ficar visível
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        fetchData();
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [fetchData]);
 
   return {
-    data,
-    loading,
-    error,
-    refetch: fetchData,
+    data: sortedIds.length > 0 ? (query.data || EMPTY_MULTI_CLINIC_DATA) : EMPTY_MULTI_CLINIC_DATA,
+    loading: sortedIds.length > 0 ? query.isLoading : false,
+    isFetching: query.isFetching,
+    error: query.error ? query.error.message || 'Erro ao carregar dados multi-clínica' : null,
+    refetch: query.refetch,
   };
 }
