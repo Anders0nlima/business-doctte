@@ -46,6 +46,7 @@ export const HOLDING_PLANS = {
       'Até 10 clínicas e 2 domínios customizados (CNAME + SSL)',
       'Logo, cores WCAG, favicon, PWA e widget de agendamento',
       'Governança de cobrança por clínica (Holding ou Unidade)',
+      'App do Paciente White-Label (modo subsidiado pela Rede Doctte; opcional Ad-Free)',
       'Mantém selo discreto "Tecnologia Doctte" no rodapé',
     ],
   },
@@ -64,6 +65,7 @@ export const HOLDING_PLANS = {
     features: [
       'Até 30 clínicas ativas e 6 domínios próprios',
       'Oculta "Tecnologia Doctte" no login e portais do paciente',
+      'App do Paciente White-Label (modo subsidiado com opção Ad-Free)',
       'Remetente de e-mail transacional próprio da rede',
       'Gestão financeira consolidada + Pool ilimitado',
     ],
@@ -94,6 +96,14 @@ export const HOLDING_ADDONS = {
     priceMonthly: 29,
     priceAnnual: 290,
     unitLabel: 'domínio',
+  },
+  ad_free_patient_app: {
+    id: 'ad_free_patient_app',
+    name: 'App do Paciente Sem Anúncios (Ad-Free)',
+    description: 'Remove 100% dos anúncios e recomendações externas patrocinadas no App do Paciente White-Label desta rede.',
+    priceMonthly: 149,
+    priceAnnual: 1490,
+    unitLabel: 'rede',
   },
 };
 

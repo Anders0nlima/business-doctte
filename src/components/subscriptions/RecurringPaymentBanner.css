@@ -1,15 +1,14 @@
 .rpb-strip {
-  background-color: var(--bg-primary, #ffffff);
-  border-bottom: 1px solid var(--border-light, #e2e8f0);
-  border-left: 3px solid var(--accent-primary, #0071e3);
-  color: var(--text-secondary, #334155);
-  padding: 8px 24px;
+  background-color: var(--bg-primary);
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  padding: 8px 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  font-size: var(--font-size-xs, 0.75rem);
+  font-size: var(--font-size-xs);
   font-weight: 500;
   flex-shrink: 0;
 }
@@ -22,25 +21,12 @@
   min-width: 0;
 }
 
-.rpb-icon-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm, 6px);
-  background: var(--accent-bg, rgba(0, 113, 227, 0.08));
-  color: var(--accent-primary, #0071e3);
-  flex-shrink: 0;
-}
-
 .rpb-meta {
-  color: var(--text-muted, #64748b);
-  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .rpb-meta strong {
-  color: var(--text-primary, #0f172a);
+  color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -51,99 +37,63 @@
   flex-shrink: 0;
 }
 
-.rpb-strip-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: var(--radius-sm, 6px);
-  background: var(--btn-primary-bg, var(--accent-primary, #0071e3));
-  border: 1px solid var(--btn-primary-bg, var(--accent-primary, #0071e3));
-  color: var(--btn-primary-text, var(--accent-contrast-text, #ffffff));
-  font-size: var(--font-size-xs, 0.75rem);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.rpb-strip-btn:hover {
-  background: var(--btn-primary-hover, var(--accent-dark, #005bb5));
-  border-color: var(--btn-primary-hover, var(--accent-dark, #005bb5));
-}
-
 .rpb-dismiss-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm, 6px);
-  color: var(--text-muted, #64748b);
-  background: transparent;
-  border: none;
-  cursor: pointer;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
 }
 
 .rpb-dismiss-btn:hover {
-  background: var(--bg-tertiary, #f1f5f9);
-  color: var(--text-primary, #0f172a);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
 }
 
-/* Inline Notice Card */
 .rpb-notice {
-  background: var(--bg-primary, #ffffff);
-  border: 1px solid var(--border-light, #e2e8f0);
-  border-left: 3px solid var(--accent-primary, #0071e3);
-  border-radius: var(--radius-md, 10px);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
   padding: 14px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
 }
 
 .rpb-notice-main {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
   flex: 1;
   min-width: 240px;
-}
-
-.rpb-notice-icon-wrap {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm, 6px);
-  background: var(--accent-bg, rgba(0, 113, 227, 0.08));
-  border: 1px solid rgba(var(--accent-primary-rgb, 0, 113, 227), 0.18);
-  color: var(--accent-primary, #0071e3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
 }
 
 .rpb-notice-text {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .rpb-notice-title {
-  font-size: var(--font-size-sm, 0.8125rem);
-  font-weight: 700;
-  color: var(--text-primary, #0f172a);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .rpb-notice-desc {
-  font-size: var(--font-size-xs, 0.75rem);
-  color: var(--text-secondary, #334155);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
   line-height: 1.45;
   margin: 0;
 }
 
 .rpb-notice-desc strong {
-  color: var(--text-primary, #0f172a);
+  color: var(--text-primary);
 }
 
 .rpb-notice-actions {
@@ -151,4 +101,10 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .rpb-strip {
+    padding: 8px 16px;
+  }
 }

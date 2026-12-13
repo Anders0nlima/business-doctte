@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import SelectDropdown from '../common/SelectDropdown';
 import './WhitelabelUnitsSection.css';
 
 const OVERRIDE_MODES = [
@@ -31,18 +32,17 @@ export default function WhitelabelUnitsSection({
   return (
     <div className="wl-units-section">
       <div>
-        <h3 className="text-lg font-semibold text-primary">Unidades, Suporte & Documentos</h3>
+        <h3 className="text-md font-semibold text-primary">Unidades, suporte e documentos</h3>
         <p className="text-xs text-muted">
-          Defina como cada clínica conectada herda a marca da rede e configure canais próprios de atendimento e PDFs.
+          Herança visual por unidade conectada, canais de suporte e rodapé de PDFs.
         </p>
       </div>
 
-      {/* Cota de Unidades */}
-      <div className="wl-quota-bar-card">
+      <div className="wl-quota-strip">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-primary">Unidades Ativas no Plano</span>
-          <span className="text-secondary">
-            <strong>{activeClinics.length}</strong> de <strong>{maxClinics}</strong> clínicas conectadas
+          <span className="font-medium text-secondary">Unidades ativas no plano</span>
+          <span className="text-primary tabular-nums">
+            <strong>{activeClinics.length}</strong> de <strong>{maxClinics}</strong>
           </span>
         </div>
         <div className="wl-quota-track">
@@ -50,23 +50,22 @@ export default function WhitelabelUnitsSection({
         </div>
       </div>
 
-      {/* Tabela de Governança por Unidade */}
       <div>
-        <div className="wl-divider-title">Herança de Marca por Unidade</div>
-        <div style={{ overflowX: 'auto', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-sm)' }}>
+        <div className="wl-section-label">Herança de marca por unidade</div>
+        <div style={{ overflowX: 'auto' }}>
           <table className="data-table">
             <thead>
               <tr>
                 <th>Unidade</th>
                 <th>Região</th>
-                <th>Política de Marca no CRM & PDFs</th>
+                <th>Política de marca</th>
               </tr>
             </thead>
             <tbody>
               {activeClinics.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="text-muted" style={{ textAlign: 'center', padding: 20 }}>
-                    Nenhuma clínica ativa conectada ao portfólio ainda.
+                    Nenhuma clínica ativa conectada.
                   </td>
                 </tr>
               ) : (
@@ -86,17 +85,14 @@ export default function WhitelabelUnitsSection({
                       </td>
                       <td className="text-secondary">{asset.region_group || '—'}</td>
                       <td>
-                        <select
-                          className="input-premium"
-                          style={{ height: 32, padding: '4px 8px', fontSize: '0.75rem' }}
+                        <SelectDropdown
+                          size="sm"
                           disabled={savingAssetId === asset.id}
                           value={currentMode}
-                          onChange={(e) => handleModeChange(asset, e.target.value)}
-                        >
-                          {OVERRIDE_MODES.map((m) => (
-                            <option key={m.value} value={m.value}>{m.label}</option>
-                          ))}
-                        </select>
+                          onChange={(nextVal) => handleModeChange(asset, nextVal)}
+                          ariaLabel="Modo White-Label da unidade"
+                          options={OVERRIDE_MODES}
+                        />
                       </td>
                     </tr>
                   );
@@ -107,24 +103,27 @@ export default function WhitelabelUnitsSection({
         </div>
       </div>
 
-      {/* Suporte Próprio & Jurídico */}
+      <div className="wl-units-divider" />
+
       <div>
-        <div className="wl-divider-title">Suporte & Links Jurídicos</div>
+        <div className="wl-section-label">Suporte e links jurídicos</div>
         <div className="wl-form-grid">
           <div className="form-group" style={{ margin: 0 }}>
-            <label>Canal de Suporte exibido no CRM</label>
-            <select
+            <label>Canal de suporte no CRM</label>
+            <SelectDropdown
               value={draft.support_mode || 'doctte'}
-              onChange={(e) => onFieldChange('support_mode', e.target.value)}
-            >
-              <option value="doctte">Suporte Padrão Doctte</option>
-              <option value="custom">Suporte Próprio da Rede</option>
-              <option value="hidden">Ocultar Botão de Suporte</option>
-            </select>
+              onChange={(nextVal) => onFieldChange('support_mode', nextVal)}
+              ariaLabel="Canal de suporte no CRM"
+              options={[
+                { value: 'doctte', label: 'Suporte padrão Doctte' },
+                { value: 'custom', label: 'Suporte próprio da rede' },
+                { value: 'hidden', label: 'Ocultar botão de suporte' },
+              ]}
+            />
           </div>
 
           <div className="form-group" style={{ margin: 0 }}>
-            <label>E-mail de Resposta (Reply-To)</label>
+            <label>E-mail de resposta (Reply-To)</label>
             <input
               type="email"
               placeholder="atendimento@suamarca.com.br"
@@ -137,7 +136,7 @@ export default function WhitelabelUnitsSection({
         {draft.support_mode === 'custom' && (
           <div className="wl-form-grid" style={{ marginTop: 12 }}>
             <div className="form-group" style={{ margin: 0 }}>
-              <label>WhatsApp de Suporte da Rede</label>
+              <label>WhatsApp de suporte</label>
               <input
                 type="text"
                 placeholder="5511999999999"
@@ -146,7 +145,7 @@ export default function WhitelabelUnitsSection({
               />
             </div>
             <div className="form-group" style={{ margin: 0 }}>
-              <label>E-mail de Suporte da Rede (Opcional)</label>
+              <label>E-mail de suporte</label>
               <input
                 type="email"
                 placeholder="suporte@suamarca.com.br"
@@ -155,7 +154,7 @@ export default function WhitelabelUnitsSection({
               />
             </div>
             <div className="form-group" style={{ margin: 0, gridColumn: '1 / -1' }}>
-              <label>URL ou Central de Ajuda (Opcional)</label>
+              <label>URL da central de ajuda</label>
               <input
                 type="url"
                 placeholder="https://suporte.suamarca.com.br"
@@ -168,7 +167,7 @@ export default function WhitelabelUnitsSection({
 
         <div className="wl-form-grid" style={{ marginTop: 12 }}>
           <div className="form-group" style={{ margin: 0 }}>
-            <label>URL de Termos de Uso Próprios (Opcional)</label>
+            <label>URL de Termos de Uso</label>
             <input
               type="url"
               placeholder="https://suamarca.com.br/termos"
@@ -177,7 +176,7 @@ export default function WhitelabelUnitsSection({
             />
           </div>
           <div className="form-group" style={{ margin: 0 }}>
-            <label>URL de Privacidade LGPD (Opcional)</label>
+            <label>URL de Privacidade LGPD</label>
             <input
               type="url"
               placeholder="https://suamarca.com.br/privacidade"
@@ -188,24 +187,23 @@ export default function WhitelabelUnitsSection({
         </div>
       </div>
 
-      {/* E-mail & Rodapé de PDF */}
       <div className="wl-form-grid">
         <div className="form-group" style={{ margin: 0 }}>
-          <label>Nome do Remetente nos E-mails</label>
+          <label>Nome do remetente nos e-mails</label>
           <input
             type="text"
             disabled={!canCustomEmail}
-            placeholder={canCustomEmail ? 'Ex: Rede Vida Saúde' : 'Habilitado sob configuração SPF/DKIM'}
+            placeholder={canCustomEmail ? 'Ex: Rede Vida Saúde' : 'Sob configuração SPF/DKIM'}
             value={draft.email_sender_name || ''}
             onChange={(e) => onFieldChange('email_sender_name', e.target.value)}
           />
         </div>
         <div className="form-group" style={{ margin: 0 }}>
-          <label>Texto Institucional no Rodapé de Receitas/PDF</label>
+          <label>Rodapé de receitas e PDFs</label>
           <input
             type="text"
             maxLength={140}
-            placeholder="Ex: Documento emitido pela Rede Vida — Validação digital"
+            placeholder="Ex: Documento emitido pela Rede Vida"
             value={draft.pdf_footer_text || ''}
             onChange={(e) => onFieldChange('pdf_footer_text', e.target.value)}
           />

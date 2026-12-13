@@ -17,11 +17,16 @@
 .business-content-area {
   flex: 1;
   overflow-y: auto;
-  padding: 24px;
+  padding: 24px 28px;
 }
 
 .business-content-wrapper {
-  max-width: 1280px;
+  max-width: 1320px;
   margin: 0 auto;
 }
 
+@media (max-width: 768px) {
+  .business-content-area {
+    padding: 16px;
+  }
+}

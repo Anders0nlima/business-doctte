@@ -283,7 +283,7 @@ export function useWhitelabelConfig(currentOrg, { onPublished } = {}) {
         if (vp?.enabled && vp?.misconfigured === false) {
           toast.success(`Domínio ${res.domain.hostname} ativo e provisionado automaticamente na Vercel!`);
         } else if (vp?.enabled) {
-          toast.success(`Domínio ${res.domain.hostname} verificado na Vercel! Certificado SSL em finalização.`);
+          toast.success(`Domínio ${res.domain.hostname} ativo e vinculado na Vercel!`);
         } else {
           toast.success(`Domínio ${res.domain.hostname} verificado e ativo!`);
         }

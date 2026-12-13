@@ -13,6 +13,8 @@ import {
   buildBrandCssVariables,
   normalizeHostname,
   validateCustomHostname,
+  isAcceptedVercelCname,
+  isAcceptedVercelIp,
   isOfficialDoctteHost,
   resolveEffectiveBrandLogo,
   normalizePatientInviteCode,
@@ -140,6 +142,19 @@ test('Validação e normalização de hostname customizado bloqueia domínios re
 
   assert.equal(isOfficialDoctteHost('app.doctte.com'), true);
   assert.equal(isOfficialDoctteHost('crm.clinicasul.com.br'), false);
+});
+
+test('Validação de alvos CNAME e IPs da Vercel aceita padrões legados e por projeto', () => {
+  assert.equal(isAcceptedVercelCname('cname.vercel-dns.com.'), true);
+  assert.equal(isAcceptedVercelCname('1e533d447849baa4.vercel-dns-017.com.'), true);
+  assert.equal(isAcceptedVercelCname('cname.vercel-dns-0.com'), true);
+  assert.equal(isAcceptedVercelCname('evil-vercel-dns.com'), false);
+  assert.equal(isAcceptedVercelCname('example.com'), false);
+
+  assert.equal(isAcceptedVercelIp('76.76.21.21'), true);
+  assert.equal(isAcceptedVercelIp('64.29.17.1'), true);
+  assert.equal(isAcceptedVercelIp('216.198.79.1'), true);
+  assert.equal(isAcceptedVercelIp('1.2.3.4'), false);
 });
 
 test('Resolução hierárquica de logo respeita modo da unidade', () => {

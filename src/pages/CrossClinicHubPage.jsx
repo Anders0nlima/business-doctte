@@ -9,15 +9,10 @@ import {
 } from '../utils/crossClinicHelpers';
 import { formatCurrencyBRL, formatPercentage } from '../utils/multiClinicHelpers';
 import MetricCard from '../components/common/MetricCard';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import PageHeader from '../components/common/PageHeader';
+import PageSkeleton from '../components/common/PageSkeleton';
 import TransitPatientsTable from '../components/cross-clinic/TransitPatientsTable';
 import CrossClinicTimelineModal from '../components/cross-clinic/CrossClinicTimelineModal';
-import {
-  GitMerge,
-  ShieldCheck,
-  Repeat,
-  Share2,
-} from 'lucide-react';
 
 export default function CrossClinicHubPage() {
   const { currentOrg, selectedClinicIds, connectedClinics } = useBusinessAuth();
@@ -74,69 +69,53 @@ export default function CrossClinicHubPage() {
     return `***.${digits.substring(3, 6)}.${digits.substring(6, 9)}-**`;
   };
 
-  if (loading) return <LoadingSpinner message="Mapeando pacientes em trânsito e rede cruzada..." />;
+  if (loading) return <PageSkeleton kpiCount={4} rowsCount={5} />;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Page Title */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-primary">
-            Inteligência Clínica & Rede Compartilhada (Cross-Clinic Hub)
-          </h1>
-          <p className="text-xs text-muted">
-            Mapeamento de pacientes que transitam entre clínicas do grupo e rastreamento de encaminhamentos
-          </p>
-        </div>
-      </div>
+    <div className="page-stack">
+      <PageHeader
+        title="Rede Compartilhada"
+        subtitle="Pacientes atendidos em múltiplas clínicas do grupo e conformidade LGPD"
+      />
 
-      {/* KPI Cards */}
       <div
-        className="grid grid-cols-1 md:grid-cols-4 gap-4"
+        className="grid gap-4"
         style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}
       >
         <MetricCard
-          title="Pacientes em Trânsito na Rede"
+          title="Pacientes em trânsito"
           value={metrics.totalPatientsInTransit}
-          subvalue="Frequentam 2+ clínicas do grupo"
-          badgeText="Multi-Unidade"
+          badgeText="Multi-unidade"
           badgeType="brand"
-          icon={Repeat}
-          helperText="Fidelização de Rede"
+          subvalue="Frequentam 2+ clínicas"
         />
 
         <MetricCard
-          title="Receita Retida no Ecossistema"
+          title="Receita retida no grupo"
           value={formatCurrencyBRL(metrics.estimatedRetainedValue)}
-          subvalue="Consultas mantidas no grupo"
-          badgeText="Retenção Ativa"
+          badgeText="Encaminhamentos"
           badgeType="positive"
-          icon={GitMerge}
-          helperText="Encaminhamentos Internos"
+          subvalue="Consultas na rede"
         />
 
         <MetricCard
-          title="Conformidade LGPD (Consentimento)"
+          title="Conformidade LGPD"
           value={formatPercentage(metrics.consentComplianceRate)}
-          subvalue={`${metrics.activeConsentsCount} ativos / ${metrics.revokedConsentsCount} revogados`}
-          badgeText="Termo Compartilhado"
+          badgeText="Termo compartilhado"
           badgeType="positive"
-          icon={ShieldCheck}
-          helperText="Matriz LGPD"
+          subvalue={`${metrics.activeConsentsCount} ativos · ${metrics.revokedConsentsCount} revogados`}
+          progress={metrics.consentComplianceRate}
         />
 
         <MetricCard
-          title="Capilaridade de Atendimento"
-          value={`${selectedClinicIds.length} Unidades`}
-          subvalue="Clínicas em cooperação mútua"
-          badgeText="Rede Integrada"
+          title="Capilaridade ativa"
+          value={`${selectedClinicIds.length} unidades`}
+          badgeText="Rede integrada"
           badgeType="neutral"
-          icon={Share2}
-          helperText="Corpo Clínico Interligado"
+          subvalue="Cooperação mútua"
         />
       </div>
 
-      {/* Transit Patients Table Component */}
       <TransitPatientsTable
         transitPatients={transitPatients}
         getClinicName={getClinicName}
@@ -144,7 +123,6 @@ export default function CrossClinicHubPage() {
         onOpenTimeline={handleOpenTimeline}
       />
 
-      {/* Patient Timeline Modal Component */}
       <CrossClinicTimelineModal
         patient={selectedPatientForTimeline}
         timelineData={timelineData}

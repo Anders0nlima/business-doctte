@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search, CreditCard, Settings2, Send } from 'lucide-react';
+import { CreditCard } from 'lucide-react';
 import {
   CRM_UNIT_PLANS,
   UNIT_SUBSCRIPTION_STATUS_META,
@@ -14,14 +14,15 @@ import {
   computeBatchCheckoutPreview,
   hasActiveRecurringMethod,
 } from '../../utils/businessSubscriptionHelpers';
+import DataPanel from '../common/DataPanel';
 import './ConnectedUnitsSubscriptionsSection.css';
 
 const FILTER_TABS = [
   { id: 'all', label: 'Todas' },
-  { id: 'holding_consolidated', label: 'Holding Centraliza' },
-  { id: 'clinic_self', label: 'Clínica Paga' },
-  { id: 'alerts', label: 'Alertas / Carência' },
-  { id: 'pending', label: 'Pendente Aceite PIN' },
+  { id: 'holding_consolidated', label: 'Holding paga' },
+  { id: 'clinic_self', label: 'Clínica paga' },
+  { id: 'alerts', label: 'Alertas' },
+  { id: 'pending', label: 'Pendente PIN' },
 ];
 
 export default function ConnectedUnitsSubscriptionsSection({
@@ -119,64 +120,38 @@ export default function ConnectedUnitsSubscriptionsSection({
   };
 
   return (
-    <section className="cu-section">
-      <div className="cu-controls-bar">
-        <div className="cu-filter-pills" role="tablist" aria-label="Filtro de unidades">
-          {FILTER_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={filterTab === tab.id}
-              className={`cu-filter-pill ${filterTab === tab.id ? 'active' : ''}`}
-              onClick={() => setFilterTab(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="cu-search-wrap">
-          <Search size={14} strokeWidth={1.75} className="cu-search-icon" />
-          <input
-            type="search"
-            className="input-premium cu-search-input"
-            placeholder="Buscar clínica ou DOC-ID..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-      </div>
-
+    <section className="cu-section page-enter">
       {eligibleBatchClinics.length > 0 && (
-        <div className="cu-batch-bar">
-          <div className="cu-batch-summary">
-            <span className="cu-batch-title">
-              Fatura Única em Lote ({batchPreview.unitsCount} selecionada{batchPreview.unitsCount === 1 ? '' : 's'})
-            </span>
-            <span className="cu-batch-sub">
-              {batchPreview.unitsCount > 0
-                ? `Total consolidado: ${formatBrl(batchPreview.totalBrl)} em 1 Pix ou Cartão`
-                : `Selecione unidades autorizadas para quitar ou renovar em um único checkout.`}
-            </span>
+        <div className="notice-strip">
+          <div className="notice-strip-main">
+            <div>
+              <span className="cu-batch-title">
+                Fatura única em lote ({batchPreview.unitsCount} selecionada{batchPreview.unitsCount === 1 ? '' : 's'})
+              </span>
+              <span className="cu-batch-sub">
+                {batchPreview.unitsCount > 0
+                  ? ` · Total: ${formatBrl(batchPreview.totalBrl)}`
+                  : ' · Selecione unidades para quitar em um único Pix ou Cartão.'}
+              </span>
+            </div>
           </div>
 
           <div className="cu-batch-actions">
-            <button type="button" className="btn btn-secondary" onClick={handleSelectAllEligible}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={handleSelectAllEligible}>
               Selecionar elegíveis ({eligibleBatchClinics.length})
             </button>
             {batchPreview.unitsCount > 0 && (
               <>
-                <button type="button" className="btn btn-ghost" onClick={() => setSelectedBatchMap({})}>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSelectedBatchMap({})}>
                   Limpar
                 </button>
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn btn-primary btn-sm"
                   onClick={() => onStartBatchCheckout(batchPreview)}
                 >
-                  <CreditCard size={14} strokeWidth={1.75} />
-                  Pagar Lote ({formatBrl(batchPreview.totalBrl)})
+                  <CreditCard size={13} />
+                  <span>Pagar lote ({formatBrl(batchPreview.totalBrl)})</span>
                 </button>
               </>
             )}
@@ -184,17 +159,28 @@ export default function ConnectedUnitsSubscriptionsSection({
         </div>
       )}
 
-      <div className="cu-table-card">
-        <div className="cu-table-scroll">
+      <DataPanel
+        title="Assinaturas por unidade"
+        count={filteredAssets.length}
+        filterOptions={FILTER_TABS}
+        activeFilter={filterTab}
+        onFilterChange={setFilterTab}
+        filterAriaLabel="Filtro de unidades"
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        searchPlaceholder="Buscar clínica ou DOC-ID..."
+        enableSlashShortcut
+      >
+        <div key={filterTab} className="cu-table-scroll tab-panel-enter">
           <table className="data-table">
             <thead>
               <tr>
                 <th style={{ width: 42 }}>Lote</th>
                 <th>Unidade</th>
-                <th>Plano & Recorrência</th>
+                <th>Plano & recorrência</th>
                 <th>Status</th>
-                <th>Governança & Pagador</th>
-                <th>Créditos / Teto</th>
+                <th>Pagador & governança</th>
+                <th>Créditos / teto</th>
                 <th style={{ textAlign: 'right' }}>Ação</th>
               </tr>
             </thead>
@@ -217,6 +203,10 @@ export default function ConnectedUnitsSubscriptionsSection({
                     tone: 'neutral',
                   };
                   const recurring = computeUnitRecurringBrl(sub);
+                  const needsRecurring =
+                    canManage &&
+                    asset.billing_payer_mode === 'holding_consolidated' &&
+                    !hasActiveRecurringMethod(sub, paymentMethodsByClinic[asset.clinic_id]).hasActiveRecurring;
 
                   return (
                     <tr key={asset.id}>
@@ -242,50 +232,39 @@ export default function ConnectedUnitsSubscriptionsSection({
                         </div>
                         <div className="cu-plan-sub">
                           {recurring > 0 ? formatBrl(recurring) : '—'}
-                          {(sub?.extra_doctors || 0) > 0 ? ` • +${sub.extra_doctors} prof.` : ''}
-                          {(sub?.extra_staff || 0) > 0 ? ` • +${sub.extra_staff} op.` : ''}
+                          {(sub?.extra_doctors || 0) > 0 ? ` · +${sub.extra_doctors} prof.` : ''}
+                          {(sub?.extra_staff || 0) > 0 ? ` · +${sub.extra_staff} op.` : ''}
                         </div>
                       </td>
                       <td>
                         <span className={`badge badge-${statusMeta.tone}`}>{statusMeta.label}</span>
                       </td>
                       <td>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
-                          <span
-                            className={`badge ${
-                              canManage
-                                ? asset.billing_payer_mode === 'holding_consolidated'
-                                  ? 'badge-blue'
-                                  : 'badge-neutral'
-                                : 'badge-orange'
-                            }`}
-                          >
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                          <span className="font-medium text-primary text-xs">
                             {canManage
                               ? BILLING_PAYER_MODE_LABELS[asset.billing_payer_mode] || 'Clínica paga'
                               : BILLING_MANAGEMENT_LABELS[asset.billing_management_status] || 'Pendente PIN'}
                           </span>
-                          {canManage &&
-                            asset.billing_payer_mode === 'holding_consolidated' &&
-                            !hasActiveRecurringMethod(sub, paymentMethodsByClinic[asset.clinic_id]).hasActiveRecurring && (
-                              <span className="badge badge-orange">Sem Pix/Cartão</span>
-                            )}
+                          {needsRecurring && (
+                            <span className="text-xs text-warning">Sem Pix/Cartão recorrente</span>
+                          )}
                         </div>
                       </td>
                       <td>
                         <div className="cu-plan-main">{formatBrl(sub?.prepaid_credit_balance_brl || 0)}</div>
                         <div className="cu-plan-sub">
                           {cap?.is_enabled ? `Teto ${formatBrl(cap.monthly_cap_brl)}` : 'Sem teto'}
-                          {asset.pool_fallback_enabled ? ' • Pool ativo' : ''}
+                          {asset.pool_fallback_enabled ? ' · Pool ativo' : ''}
                         </div>
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         {canManage ? (
                           <button
                             type="button"
-                            className="btn btn-secondary"
+                            className="btn btn-secondary btn-sm"
                             onClick={() => onManageUnit(asset)}
                           >
-                            <Settings2 size={14} strokeWidth={1.75} />
                             Gerenciar
                           </button>
                         ) : asset.billing_management_status === 'pending_clinic_approval' ? (
@@ -293,12 +272,11 @@ export default function ConnectedUnitsSubscriptionsSection({
                         ) : (
                           <button
                             type="button"
-                            className="btn btn-secondary"
+                            className="btn btn-secondary btn-sm"
                             disabled={requestingAssetId === asset.id}
                             onClick={() => handleRequestApproval(asset.id)}
                           >
-                            <Send size={13} strokeWidth={1.75} />
-                            {requestingAssetId === asset.id ? 'Enviando...' : 'Solicitar Gestão'}
+                            {requestingAssetId === asset.id ? 'Enviando...' : 'Solicitar gestão'}
                           </button>
                         )}
                       </td>
@@ -309,7 +287,7 @@ export default function ConnectedUnitsSubscriptionsSection({
             </tbody>
           </table>
         </div>
-      </div>
+      </DataPanel>
     </section>
   );
 }

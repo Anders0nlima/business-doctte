@@ -11,6 +11,8 @@ export interface VercelProvisioningResult {
   projectId: string | null;
   verified: boolean | null;
   misconfigured?: boolean | null;
+  recommendedCname?: string | null;
+  configuredBy?: string | null;
   conflict?: boolean;
   verification?: VercelVerificationChallenge[];
   reason?: string;
@@ -34,6 +36,25 @@ const SCOPE_PROJECT_ENV_MAP: Record<string, string> = {
   patient_app: "VERCEL_PROJECT_ID_PATIENT_APP",
 };
 
+const VERCEL_IP_PREFIXES = ["76.76.21.", "64.29.17.", "216.198.79.", "66.33.60."];
+
+export function isAcceptedVercelCname(
+  rawCname: string,
+  expectedCname = "cname.vercel-dns.com"
+): boolean {
+  const normalized = String(rawCname || "").trim().toLowerCase().replace(/\.$/, "");
+  if (!normalized) return false;
+  const cleanExpected = String(expectedCname || "").trim().toLowerCase().replace(/\.$/, "");
+  if (cleanExpected && normalized === cleanExpected) return true;
+  return /^[a-z0-9-]+\.vercel-dns(?:-\d+)?\.com$/.test(normalized);
+}
+
+export function isAcceptedVercelIp(rawIp: string): boolean {
+  const normalized = String(rawIp || "").trim();
+  if (!normalized) return false;
+  return VERCEL_IP_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+}
+
 export function resolveVercelProjectConfig(appScope: string): {
   token: string;
   teamId: string;
@@ -48,13 +69,23 @@ export function resolveVercelProjectConfig(appScope: string): {
 
   const missingVars: string[] = [];
   if (!token) missingVars.push("VERCEL_TOKEN");
+  if (!teamId) missingVars.push("VERCEL_TEAM_ID");
   if (!projectId) missingVars.push(expectedEnvVar);
 
   return { token, teamId, projectId, expectedEnvVar, missingVars };
 }
 
+function buildVercelQuery(params: Record<string, string | undefined>): string {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value) qs.set(key, value);
+  });
+  const encoded = qs.toString();
+  return encoded ? `?${encoded}` : "";
+}
+
 function buildTeamQuery(teamId: string): string {
-  return teamId ? `?teamId=${encodeURIComponent(teamId)}` : "";
+  return buildVercelQuery({ teamId });
 }
 
 function buildVercelHeaders(token: string): Record<string, string> {
@@ -77,21 +108,43 @@ function normalizeChallenges(raw: unknown): VercelVerificationChallenge[] {
     .filter((item) => item.type && item.domain && item.value);
 }
 
+interface VercelDomainConfigInfo {
+  misconfigured: boolean | null;
+  recommendedCname: string | null;
+  configuredBy: string | null;
+}
+
 async function fetchVercelDomainConfig(
   hostname: string,
   token: string,
-  teamId: string
-): Promise<boolean | null> {
+  teamId: string,
+  projectId: string
+): Promise<VercelDomainConfigInfo> {
   try {
+    const query = buildVercelQuery({ teamId, projectIdOrName: projectId });
     const res = await fetch(
-      `https://api.vercel.com/v6/domains/${encodeURIComponent(hostname)}/config${buildTeamQuery(teamId)}`,
+      `https://api.vercel.com/v6/domains/${encodeURIComponent(hostname)}/config${query}`,
       { headers: buildVercelHeaders(token) }
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return { misconfigured: null, recommendedCname: null, configuredBy: null };
+    }
     const data = await res.json();
-    return typeof data?.misconfigured === "boolean" ? data.misconfigured : null;
+    const rawRec = Array.isArray(data?.recommendedCNAME) ? data.recommendedCNAME : [];
+    const sortedRec = [...rawRec].sort(
+      (a: { rank?: number }, b: { rank?: number }) => Number(a?.rank ?? 99) - Number(b?.rank ?? 99)
+    );
+    const recommendedCname = sortedRec[0]?.value
+      ? String(sortedRec[0].value).trim().toLowerCase().replace(/\.$/, "")
+      : null;
+
+    return {
+      misconfigured: typeof data?.misconfigured === "boolean" ? data.misconfigured : null,
+      recommendedCname,
+      configuredBy: typeof data?.configuredBy === "string" ? data.configuredBy : null,
+    };
   } catch {
-    return null;
+    return { misconfigured: null, recommendedCname: null, configuredBy: null };
   }
 }
 
@@ -184,7 +237,8 @@ export async function provisionVercelDomain(
 
     const verified = Boolean(domainData?.verified);
     const verification = normalizeChallenges(domainData?.verification);
-    const misconfigured = verified ? await fetchVercelDomainConfig(hostname, token, teamId) : true;
+    const domainConfig = await fetchVercelDomainConfig(hostname, token, teamId, projectId);
+    const misconfigured = verified ? domainConfig.misconfigured : true;
 
     let errorMessage: string | null = null;
     if (!verified) {
@@ -192,8 +246,12 @@ export async function provisionVercelDomain(
         const firstChallenge = verification[0];
         errorMessage = `Vercel aguarda verificação adicional (${firstChallenge.type} em ${firstChallenge.domain}: ${firstChallenge.value}).`;
       } else {
-        errorMessage = "Domínio adicionado na Vercel, aguardando validação final de DNS/SSL.";
+        errorMessage = "Domínio adicionado na Vercel, aguardando validação de propriedade/SSL.";
       }
+    } else if (misconfigured === true) {
+      errorMessage = domainConfig.recommendedCname
+        ? `Domínio vinculado na Vercel; aguardando propagação DNS na borda. Caso não conclua após propagação, aponte o CNAME para ${domainConfig.recommendedCname}.`
+        : "Domínio vinculado na Vercel; aguardando propagação DNS e emissão do certificado SSL.";
     }
 
     return {
@@ -202,6 +260,8 @@ export async function provisionVercelDomain(
       projectId,
       verified,
       misconfigured,
+      recommendedCname: domainConfig.recommendedCname,
+      configuredBy: domainConfig.configuredBy,
       verification,
       errorMessage,
     };

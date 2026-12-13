@@ -1,11 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  Video,
-  Users,
-  Clock,
-  Activity,
-  RefreshCw,
-} from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '../lib/supabase';
 import { useBusinessAuth } from '../contexts/BusinessAuthContext';
@@ -16,7 +10,8 @@ import {
   formatWaitDuration,
 } from '../utils/virtualQueueHelpers';
 import MetricCard from '../components/common/MetricCard';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import PageHeader from '../components/common/PageHeader';
+import PageSkeleton from '../components/common/PageSkeleton';
 import NetworkDoctorsPoolGrid from '../components/virtual-queue/NetworkDoctorsPoolGrid';
 import VirtualQueueControlTable from '../components/virtual-queue/VirtualQueueControlTable';
 import DispatchVirtualPatientModal from '../components/virtual-queue/DispatchVirtualPatientModal';
@@ -30,7 +25,6 @@ export default function VirtualQueueHubPage() {
   const [entries, setEntries] = useState([]);
   const [doctors, setDoctors] = useState([]);
 
-  // Persistência da aba selecionada
   const [activeTab, setActiveTab] = useState(() => {
     try {
       return localStorage.getItem('business_doctte_queue_active_tab') || 'waiting';
@@ -78,7 +72,6 @@ export default function VirtualQueueHubPage() {
     loadVirtualQueue(false);
   }, [loadVirtualQueue]);
 
-  // Assinatura Realtime em clinic_flow + atualização suave respeitando visibilidade da aba
   useEffect(() => {
     if (!selectedClinicIds || selectedClinicIds.length === 0) return undefined;
 
@@ -189,75 +182,73 @@ export default function VirtualQueueHubPage() {
     }
   };
 
-  if (loading) {
-    return <LoadingSpinner message="Sincronizando atendimentos e médicos da rede..." />;
-  }
+  if (loading) return <PageSkeleton kpiCount={4} rowsCount={5} />;
 
   return (
-    <div className="virtual-queue-page">
-      {/* Cabeçalho Executivo */}
-      <div className="virtual-queue-header">
-        <div className="virtual-queue-title-group">
-          <h1>Fila Virtual & Teleconsultas da Rede</h1>
-          <p>
-            Distribuição de atendimentos online e monitoramento de médicos em plantão nas unidades conectadas
-          </p>
-        </div>
+    <div className="page-stack">
+      <PageHeader
+        title="Fila Virtual & Teleconsultas"
+        subtitle="Distribuição de atendimentos online e plantão médico das unidades"
+        actions={
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => loadVirtualQueue(true)}
+            disabled={refreshing}
+          >
+            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+            <span>{refreshing ? 'Atualizando...' : 'Atualizar'}</span>
+          </button>
+        }
+      />
 
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => loadVirtualQueue(true)}
-          disabled={refreshing}
-        >
-          <RefreshCw style={{ width: 14, height: 14 }} className={refreshing ? 'animate-spin' : ''} />
-          <span>{refreshing ? 'Atualizando...' : 'Atualizar'}</span>
-        </button>
-      </div>
-
-      {/* KPIs Executivos da Fila Virtual */}
       <div className="virtual-queue-kpi-grid">
         <MetricCard
-          title="Aguardando Atendimento"
+          title="Aguardando atendimento"
           value={kpis.totalWaiting}
-          subvalue={`${kpis.hybridWaitingCount} na unidade · ${kpis.remoteWaitingCount} remoto`}
           badgeText={kpis.slaBreachedCount > 0 ? `${kpis.slaBreachedCount} acima de 15m` : 'Normal'}
           badgeType={kpis.slaBreachedCount > 0 ? 'negative' : 'brand'}
-          icon={Users}
+          subvalue={`${kpis.hybridWaitingCount} na unidade · ${kpis.remoteWaitingCount} remoto`}
+          progress={
+            kpis.totalWaiting > 0 && kpis.slaBreachedCount > 0
+              ? (kpis.slaBreachedCount / kpis.totalWaiting) * 100
+              : undefined
+          }
         />
 
         <MetricCard
-          title="Médicos em Plantão"
+          title="Médicos em plantão"
           value={`${kpis.availableDoctorsCount} de ${kpis.totalDoctorsCount}`}
-          subvalue={`${kpis.onlineDoctorsCount} conectados · ${kpis.offlineDoctorsCount} offline`}
-          badgeText={kpis.availableDoctorsCount > 0 ? `${kpis.availableDoctorsCount} Disponíveis` : 'Nenhum Disponível'}
+          badgeText={kpis.availableDoctorsCount > 0 ? `${kpis.availableDoctorsCount} disponíveis` : 'Sem disponíveis'}
           badgeType={kpis.availableDoctorsCount > 0 ? 'positive' : 'neutral'}
-          icon={Activity}
+          subvalue={`${kpis.onlineDoctorsCount} conectados · ${kpis.offlineDoctorsCount} offline`}
+          progress={
+            kpis.totalDoctorsCount > 0
+              ? (kpis.availableDoctorsCount / kpis.totalDoctorsCount) * 100
+              : 0
+          }
         />
 
         <MetricCard
-          title="Tempo Médio de Espera"
+          title="Espera média"
           value={formatWaitDuration(kpis.avgWaitMinutes)}
-          subvalue="Meta de resposta: até 15 min"
-          badgeText={kpis.avgWaitMinutes > 15 ? 'Atenção' : 'Dentro da Meta'}
+          badgeText={kpis.avgWaitMinutes > 15 ? 'Acima da meta' : 'Dentro da meta'}
           badgeType={kpis.avgWaitMinutes > 15 ? 'negative' : 'positive'}
-          icon={Clock}
+          subvalue="Meta de resposta: até 15 min"
+          progress={kpis.avgWaitMinutes > 0 ? Math.min(100, (kpis.avgWaitMinutes / 15) * 100) : 0}
         />
 
         <MetricCard
-          title="Teleconsultas Realizadas Hoje"
+          title="Teleconsultas hoje"
           value={kpis.completedTodayCount}
-          subvalue={`${kpis.activeCallsCount} em chamada ao vivo neste momento`}
-          badgeText="Hoje"
-          badgeType="brand"
-          icon={Video}
+          badgeText={kpis.activeCallsCount > 0 ? `${kpis.activeCallsCount} ao vivo` : 'Nenhuma ao vivo'}
+          badgeType={kpis.activeCallsCount > 0 ? 'brand' : 'neutral'}
+          subvalue="Atendimentos finalizados no dia"
         />
       </div>
 
-      {/* Pool de Profissionais da Rede */}
       <NetworkDoctorsPoolGrid doctors={doctors} getClinicName={getClinicName} />
 
-      {/* Tabela de Gestão e Roteamento da Fila Virtual */}
       <VirtualQueueControlTable
         activeTab={activeTab}
         setActiveTab={handleSelectTab}
@@ -271,7 +262,6 @@ export default function VirtualQueueHubPage() {
         onEnqueueExpected={handleEnqueueExpected}
       />
 
-      {/* Modal Isolado de Direcionamento de Paciente */}
       <DispatchVirtualPatientModal
         entry={dispatchEntry}
         doctors={doctors}

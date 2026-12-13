@@ -7,15 +7,15 @@
 .asset-dropdown-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  font-size: 0.75rem;
+  gap: 7px;
+  height: 36px;
+  padding: 0 11px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--text-primary);
   background-color: var(--bg-primary);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-sm);
-  transition: all var(--transition-fast);
 }
 
 .asset-dropdown-btn:hover {
@@ -26,7 +26,7 @@
 .asset-dropdown-menu {
   position: absolute;
   left: 0;
-  margin-top: 4px;
+  margin-top: 6px;
   background-color: var(--bg-primary);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
@@ -36,12 +36,10 @@
 }
 
 .asset-dropdown-header {
-  padding: 6px 12px;
-  font-size: 0.6875rem;
-  font-weight: 700;
+  padding: 7px 12px;
+  font-size: var(--font-size-2xs);
+  font-weight: 600;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
@@ -54,9 +52,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   text-align: left;
-  transition: background-color var(--transition-fast);
   color: var(--text-primary);
 }
 
@@ -64,9 +61,19 @@
   background-color: var(--bg-secondary);
 }
 
+.asset-dropdown-check {
+  justify-content: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.asset-dropdown-check input {
+  cursor: pointer;
+  accent-color: var(--accent-primary);
+}
+
 .asset-dropdown-footer {
   border-top: 1px solid var(--border-subtle);
   margin-top: 4px;
   padding-top: 4px;
 }
-

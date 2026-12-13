@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
-import { Globe, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { validateCustomHostname } from '../../utils/brandingThemeHelpers';
+import { useModalEscape } from '../../hooks/useModalEscape';
+import SelectDropdown from '../common/SelectDropdown';
+import ToggleSwitch from '../common/ToggleSwitch';
 import './AddDomainModal.css';
 
 const SCOPE_OPTIONS = [
@@ -16,6 +19,8 @@ export default function AddDomainModal({ isOpen, onClose, onAdd }) {
   const [isPrimary, setIsPrimary] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useModalEscape(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -45,25 +50,29 @@ export default function AddDomainModal({ isOpen, onClose, onAdd }) {
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 480 }}>
+    <div className="modal-overlay" onClick={onClose}>
+      <div
+        className="modal-box"
+        style={{ maxWidth: 480 }}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Adicionar domínio customizado"
+      >
         <div className="modal-header">
-          <div className="flex items-center gap-2">
-            <Globe style={{ width: 17, height: 17, color: 'var(--text-secondary)' }} strokeWidth={1.75} />
-            <h2>Adicionar Domínio Customizado</h2>
+          <div>
+            <h2>Adicionar domínio customizado</h2>
+            <p className="text-xs text-muted" style={{ marginTop: 2 }}>
+              Use um subdomínio dedicado apontado via CNAME (ex: crm.suamarca.com.br).
+            </p>
           </div>
-          <button type="button" className="modal-close" onClick={onClose}>
-            <X style={{ width: 16, height: 16 }} />
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Fechar modal">
+            <X size={16} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
-            <div className="wl-domain-modal-hint">
-              Recomendamos utilizar um subdomínio dedicado (como <strong>crm.suamarca.com.br</strong> para operação
-              e <strong>gestao.suamarca.com.br</strong> para a holding) apontado via CNAME.
-            </div>
-
             <div className="form-group">
               <label>Subdomínio / Hostname *</label>
               <input
@@ -85,21 +94,23 @@ export default function AddDomainModal({ isOpen, onClose, onAdd }) {
             </div>
 
             <div className="form-group">
-              <label>Aplicação de Destino</label>
-              <select value={appScope} onChange={(e) => setAppScope(e.target.value)}>
-                {SCOPE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
+              <label>Aplicação de destino</label>
+              <SelectDropdown
+                value={appScope}
+                onChange={setAppScope}
+                ariaLabel="Aplicação de destino"
+                options={SCOPE_OPTIONS}
+              />
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-secondary" style={{ cursor: 'pointer' }}>
-              <input
-                type="checkbox"
+            <label className="wl-domain-check">
+              <ToggleSwitch
+                size="sm"
                 checked={isPrimary}
                 onChange={(e) => setIsPrimary(e.target.checked)}
+                ariaLabel="Definir como domínio principal deste escopo"
               />
-              <span>Definir como domínio principal deste escopo (usado em links de WhatsApp e e-mails)</span>
+              <span>Definir como domínio principal deste escopo</span>
             </label>
           </div>
 
@@ -108,7 +119,7 @@ export default function AddDomainModal({ isOpen, onClose, onAdd }) {
               Cancelar
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Registrando...' : 'Registrar Domínio'}
+              {submitting ? 'Registrando...' : 'Registrar domínio'}
             </button>
           </div>
         </form>

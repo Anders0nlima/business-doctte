@@ -1,5 +1,5 @@
-import React from 'react';
-import { FileText } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import DataPanel from '../common/DataPanel';
 
 export default function TransitPatientsTable({
   transitPatients = [],
@@ -7,48 +7,55 @@ export default function TransitPatientsTable({
   maskCpf,
   onOpenTimeline,
 }) {
-  return (
-    <div className="card">
-      <div className="flex items-center justify-between mb-3">
-        <div>
-          <h3
-            className="text-xs font-bold text-primary"
-            style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}
-          >
-            Pacientes com Atendimento Compartilhado ({transitPatients.length})
-          </h3>
-          <p className="text-xs text-muted">
-            Pacientes que possuem agendamentos ou prontuários em mais de uma unidade da sua rede
-          </p>
-        </div>
-      </div>
+  const [searchTerm, setSearchTerm] = useState('');
 
+  const filtered = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return transitPatients;
+    return transitPatients.filter(
+      (patient) =>
+        String(patient.name || '').toLowerCase().includes(q) ||
+        String(patient.phone || '').includes(q) ||
+        String(patient.cpf || '').includes(q)
+    );
+  }, [transitPatients, searchTerm]);
+
+  return (
+    <DataPanel
+      title="Pacientes com atendimento compartilhado"
+      count={filtered.length}
+      subtitle="Agendamentos ou prontuários em mais de uma clínica"
+      searchValue={searchTerm}
+      onSearchChange={setSearchTerm}
+      searchPlaceholder="Buscar paciente ou telefone..."
+      enableSlashShortcut
+    >
       <div style={{ overflowX: 'auto' }}>
         <table className="data-table">
           <thead>
             <tr>
               <th>Paciente</th>
-              <th>CPF (Mascarado)</th>
-              <th>Unidades Frequentadas</th>
-              <th style={{ textAlign: 'center' }}>Consultas Totais</th>
-              <th style={{ textAlign: 'right' }}>Linha do Tempo</th>
+              <th>CPF</th>
+              <th>Unidades frequentadas</th>
+              <th style={{ textAlign: 'right' }}>Consultas</th>
+              <th style={{ textAlign: 'right' }}>Histórico</th>
             </tr>
           </thead>
           <tbody>
-            {transitPatients.length === 0 ? (
+            {filtered.length === 0 ? (
               <tr>
-                <td colSpan={5} style={{ padding: 24, textAlign: 'center' }} className="text-muted">
-                  Nenhum paciente transitou entre mais de uma unidade nas clínicas selecionadas ainda.
+                <td colSpan={5} style={{ padding: 28, textAlign: 'center' }} className="text-muted">
+                  Nenhum paciente transitou entre unidades para o filtro selecionado.
                 </td>
               </tr>
             ) : (
-              transitPatients.map((patient) => (
+              filtered.map((patient) => (
                 <tr key={patient.key}>
                   <td>
                     <div className="font-semibold text-primary">{patient.name}</div>
-                    <div className="text-xs text-muted" style={{ fontSize: '0.6875rem' }}>
-                      {patient.phone}
-                    </div>
+                    {patient.phone && (
+                      <div className="text-xs text-muted">{patient.phone}</div>
+                    )}
                   </td>
                   <td style={{ fontFamily: 'monospace', color: 'var(--text-secondary)' }}>
                     {maskCpf(patient.cpf)}
@@ -56,24 +63,22 @@ export default function TransitPatientsTable({
                   <td>
                     <div className="flex flex-wrap gap-1">
                       {patient.clinicsList.map((cId) => (
-                        <span key={cId} className="badge badge-blue">
+                        <span key={cId} className="badge badge-neutral badge-tag">
                           {getClinicName(cId)}
                         </span>
                       ))}
                     </div>
                   </td>
-                  <td style={{ textAlign: 'center', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  <td style={{ textAlign: 'right', fontWeight: 600 }}>
                     {patient.appointmentsCount}
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <button
                       type="button"
                       onClick={() => onOpenTimeline(patient)}
-                      className="btn btn-ghost"
-                      style={{ padding: '4px 8px', fontSize: '0.75rem', color: 'var(--accent-primary)' }}
+                      className="btn btn-secondary btn-sm"
                     >
-                      <FileText style={{ width: 14, height: 14, marginRight: 4 }} />
-                      <span>Ver Histórico</span>
+                      Ver linha do tempo
                     </button>
                   </td>
                 </tr>
@@ -82,7 +87,6 @@ export default function TransitPatientsTable({
           </tbody>
         </table>
       </div>
-    </div>
+    </DataPanel>
   );
 }
-

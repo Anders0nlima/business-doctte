@@ -1,56 +1,61 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { formatCurrencyBRL } from '../../utils/multiClinicHelpers';
-import { Stethoscope } from 'lucide-react';
+import DataPanel from '../common/DataPanel';
 import './DoctorCommissionsTable.css';
 
 export default function DoctorCommissionsTable({ doctorCommissions = [] }) {
-  return (
-    <div className="card commissions-container">
-      <div className="commissions-header">
-        <div>
-          <div className="flex items-center gap-2">
-            <Stethoscope style={{ width: 16, height: 16, color: 'var(--accent-primary)' }} strokeWidth={1.5} />
-            <h3 className="commissions-title">
-              Repasse Médico Unificado por Profissional
-            </h3>
-          </div>
-          <p className="commissions-subtitle">
-            Consolidação unificada de comissões para profissionais que atuam em múltiplas clínicas do grupo
-          </p>
-        </div>
-      </div>
+  const [searchTerm, setSearchTerm] = useState('');
 
+  const filtered = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return doctorCommissions;
+    return doctorCommissions.filter(
+      (doc) =>
+        String(doc.name || '').toLowerCase().includes(q) ||
+        String(doc.specialty || '').toLowerCase().includes(q) ||
+        String(doc.crm || '').toLowerCase().includes(q)
+    );
+  }, [doctorCommissions, searchTerm]);
+
+  return (
+    <DataPanel
+      title="Repasse médico unificado"
+      count={filtered.length}
+      subtitle="Comissões consolidadas de profissionais em múltiplas clínicas"
+      searchValue={searchTerm}
+      onSearchChange={setSearchTerm}
+      searchPlaceholder="Buscar profissional, CRM ou especialidade..."
+      enableSlashShortcut
+    >
       <div className="commissions-scroll">
         <table className="data-table">
           <thead>
             <tr>
-              <th>Profissional & Registro</th>
+              <th>Profissional</th>
               <th>Especialidade</th>
               <th className="commissions-cell-center">Unidades</th>
               <th className="commissions-cell-right">Consultas</th>
-              <th className="commissions-cell-right">Produção Bruta</th>
-              <th className="commissions-cell-right">Comissão Devida</th>
+              <th className="commissions-cell-right">Produção bruta</th>
+              <th className="commissions-cell-right">Comissão devida</th>
             </tr>
           </thead>
           <tbody>
-            {doctorCommissions.length === 0 ? (
+            {filtered.length === 0 ? (
               <tr>
                 <td colSpan={6} className="commissions-empty">
-                  Nenhum repasse médico calculado no período ou unidades selecionadas.
+                  Nenhum repasse médico calculado para o filtro atual.
                 </td>
               </tr>
             ) : (
-              doctorCommissions.map((doc) => (
+              filtered.map((doc) => (
                 <tr key={doc.key}>
                   <td>
                     <div className="commissions-doctor-name">{doc.name}</div>
-                    <div className="commissions-doctor-crm">
-                      CRM {doc.crm}
-                    </div>
+                    <div className="commissions-doctor-crm">CRM {doc.crm}</div>
                   </td>
                   <td className="text-secondary">{doc.specialty}</td>
                   <td className="commissions-cell-center">
-                    <span className="badge badge-blue">
+                    <span className="badge badge-neutral badge-tag">
                       {doc.clinicsCount} {doc.clinicsCount === 1 ? 'clínica' : 'clínicas'}
                     </span>
                   </td>
@@ -69,6 +74,6 @@ export default function DoctorCommissionsTable({ doctorCommissions = [] }) {
           </tbody>
         </table>
       </div>
-    </div>
+    </DataPanel>
   );
 }

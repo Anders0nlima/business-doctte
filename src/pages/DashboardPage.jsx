@@ -11,19 +11,12 @@ import {
   formatPercentage,
 } from '../utils/multiClinicHelpers';
 import MetricCard from '../components/common/MetricCard';
+import PageHeader from '../components/common/PageHeader';
 import EmptyState from '../components/common/EmptyState';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import PageSkeleton from '../components/common/PageSkeleton';
 import DashboardEvolutionChart from '../components/dashboard/DashboardEvolutionChart';
 import UnitBenchmarkingTable from '../components/dashboard/UnitBenchmarkingTable';
-import {
-  DollarSign,
-  CalendarCheck,
-  UserCheck,
-  TrendingUp,
-  Building2,
-  Plus,
-  AlertTriangle,
-} from 'lucide-react';
+import { Building2, Plus } from 'lucide-react';
 
 export default function DashboardPage() {
   const { selectedClinicIds, connectedClinics, currentOrg } = useBusinessAuth();
@@ -51,22 +44,22 @@ export default function DashboardPage() {
     weeksCount: 4,
   });
 
-  if (loading) return <LoadingSpinner message="Consolidando indicadores da rede..." />;
+  if (loading) return <PageSkeleton kpiCount={4} showChart rowsCount={4} />;
 
   if (connectedClinics.length === 0) {
     return (
       <EmptyState
         icon={Building2}
         title="Nenhuma clínica conectada ao portfólio"
-        description="Conecte sua primeira clínica utilizando o Doctte ID (DOC-XXXXXX) para visualizar métricas executivas consolidadas."
+        description="Conecte sua primeira clínica utilizando o Doctte ID (DOC-XXXXXX) para acompanhar indicadores consolidados."
         action={
           <button
             type="button"
             onClick={openConnectModal}
             className="btn btn-primary"
           >
-            <Plus style={{ width: 14, height: 14 }} />
-            Conectar Primeira Clínica
+            <Plus size={14} />
+            <span>Conectar primeira clínica</span>
           </button>
         }
       />
@@ -74,100 +67,72 @@ export default function DashboardPage() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Page Title & Subtitle */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-primary">
-            Painel Executivo — {currentOrg?.name || 'Rede Médica'}
-          </h1>
-          <p className="text-xs text-muted">
-            Visão consolidada de {selectedClinicIds.length} unidades conectadas
-          </p>
-        </div>
-      </div>
+    <div className="page-stack">
+      <PageHeader
+        title={`Painel Executivo — ${currentOrg?.name || 'Rede Médica'}`}
+        subtitle={`${selectedClinicIds.length} ${selectedClinicIds.length === 1 ? 'unidade conectada' : 'unidades conectadas'}`}
+      />
 
       {unitSummary.alertUnitsCount > 0 && (
-        <div
-          className="card"
-          role="alert"
-          style={{
-            borderColor: 'var(--warning-border)',
-            backgroundColor: 'var(--warning-bg)',
-            padding: '12px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#92400e', fontSize: '0.8125rem' }}>
-            <AlertTriangle size={16} strokeWidth={1.75} />
+        <div className="notice-strip" role="alert">
+          <div className="notice-strip-main">
+            <span className="status-dot warning" aria-hidden="true" />
             <span>
               <strong>{unitSummary.alertUnitsCount}</strong> unidade{unitSummary.alertUnitsCount === 1 ? '' : 's'} com pendência de assinatura ou carência ativa.
             </span>
           </div>
-          <Link
-            to="/subscriptions?tab=units"
-            className="btn btn-secondary"
-            style={{ textDecoration: 'none' }}
-          >
-            Regularizar na Central
+          <Link to="/subscriptions?tab=units" className="btn btn-secondary btn-sm">
+            Regularizar
           </Link>
         </div>
       )}
 
-      {/* KPI Cards Grid */}
       <div
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
-        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}
+        className="grid gap-4"
+        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))' }}
       >
         <MetricCard
-          title="Faturamento Bruto Consolidado"
+          title="Faturamento bruto"
           value={formatCurrencyBRL(metrics.grossRevenue)}
-          subvalue={`Líquido: ${formatCurrencyBRL(metrics.netIncome)}`}
-          badgeText={metrics.goalProgressPercentage > 0 ? `${metrics.goalProgressPercentage.toFixed(0)}% da Meta` : 'Sem Meta'}
+          badgeText={metrics.goalProgressPercentage > 0 ? `${metrics.goalProgressPercentage.toFixed(0)}% da meta` : 'Sem meta'}
           badgeType="positive"
-          icon={DollarSign}
-          helperText="Mês Vigente"
+          subvalue={`Líquido: ${formatCurrencyBRL(metrics.netIncome)}`}
+          progress={metrics.goalProgressPercentage > 0 ? metrics.goalProgressPercentage : undefined}
         />
 
         <MetricCard
-          title="Consultas Realizadas"
+          title="Consultas realizadas"
           value={metrics.totalAppointments}
-          subvalue={`No-Show: ${formatPercentage(metrics.noShowRate)} (${metrics.noShowAppointmentsCount} faltas)`}
-          badgeText={`${metrics.completedAppointmentsCount} Atendidos`}
+          badgeText={`${metrics.completedAppointmentsCount} atendidos`}
           badgeType="brand"
-          icon={CalendarCheck}
-          helperText="Ocupação Geral"
+          subvalue={`No-show: ${formatPercentage(metrics.noShowRate)} (${metrics.noShowAppointmentsCount} faltas)`}
+          progress={
+            metrics.totalAppointments > 0
+              ? (metrics.completedAppointmentsCount / metrics.totalAppointments) * 100
+              : undefined
+          }
         />
 
         <MetricCard
-          title="Aquisição de Pacientes"
-          value={`${metrics.newPatientsCount} Novos`}
-          subvalue={`Retornos: ${metrics.returningPatientsCount}`}
-          badgeText={`Ticket: ${formatCurrencyBRL(metrics.averageTicket)}`}
+          title="Aquisição de pacientes"
+          value={`${metrics.newPatientsCount} novos`}
+          badgeText={`Ticket ${formatCurrencyBRL(metrics.averageTicket)}`}
           badgeType="neutral"
-          icon={UserCheck}
-          helperText="Mix de Agenda"
+          subvalue={`Retornos: ${metrics.returningPatientsCount}`}
         />
 
         <MetricCard
-          title="Conversão de Leads & ROAS"
+          title="Conversão & ROAS"
           value={metrics.roas > 0 ? `${metrics.roas.toFixed(1)}x ROAS` : 'N/A'}
-          subvalue={`Conversão: ${formatPercentage(metrics.leadConversionRate)} (${metrics.convertedLeads}/${metrics.totalLeads})`}
           badgeText={metrics.cac > 0 ? `CAC ${formatCurrencyBRL(metrics.cac)}` : 'CAC N/A'}
           badgeType="positive"
-          icon={TrendingUp}
-          helperText="Meta CAPI & Ads"
+          subvalue={`Conversão: ${formatPercentage(metrics.leadConversionRate)} (${metrics.convertedLeads}/${metrics.totalLeads})`}
+          progress={metrics.totalLeads > 0 ? metrics.leadConversionRate : undefined}
         />
       </div>
 
-      {/* Evolution Chart Component */}
       <DashboardEvolutionChart chartData={chartData} />
 
-      {/* Unit Benchmarking Component */}
       <UnitBenchmarkingTable benchmarking={benchmarking} />
     </div>
   );

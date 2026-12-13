@@ -7,75 +7,53 @@
 .hp-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .hp-status-banner {
   background: var(--bg-primary);
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
   flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
 }
 
 .hp-status-meta {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .hp-status-heading {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .hp-status-title {
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
 .hp-status-quotas {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-}
-
-.hp-cycle-toggle {
-  display: inline-flex;
-  background: var(--bg-tertiary);
-  padding: 3px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-light);
-}
-
-.hp-cycle-btn {
-  border: none;
-  background: transparent;
-  padding: 6px 12px;
-  border-radius: 4px;
   font-size: var(--font-size-xs);
-  font-weight: 600;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  color: var(--text-muted);
 }
 
-.hp-cycle-btn.active {
-  background: var(--bg-primary);
+.hp-status-quotas strong {
   color: var(--text-primary);
-  box-shadow: var(--shadow-sm);
 }
 
 .hp-plans-grid {
@@ -93,17 +71,17 @@
 .hp-plan-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 16px;
+  gap: 18px;
+  box-shadow: var(--shadow-sm);
 }
 
 .hp-plan-card.current {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 1px rgba(var(--accent-primary-rgb), 0.16);
+  border-color: var(--text-primary);
 }
 
 .hp-plan-head {
@@ -115,7 +93,7 @@
 
 .hp-plan-name {
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -129,7 +107,7 @@
   display: flex;
   align-items: baseline;
   gap: 4px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .hp-plan-value {
@@ -148,18 +126,6 @@
   color: var(--text-muted);
   text-decoration: line-through;
   margin-left: 4px;
-}
-
-.hp-custom-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  background: #ecfdf5;
-  color: #059669;
-  border: 1px solid #a7f3d0;
 }
 
 .hp-plan-features {
@@ -186,43 +152,22 @@
   color: var(--success);
 }
 
-.hp-addons-card {
-  background: var(--bg-primary);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  padding: 18px 20px;
-}
-
-.hp-addons-title {
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  margin-bottom: 12px;
-}
-
 .hp-addons-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-@media (max-width: 1024px) {
-  .hp-addons-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .hp-addon-item {
-  border: 1px solid var(--border-light);
-  background: var(--bg-secondary);
-  border-radius: var(--radius-sm);
-  padding: 14px;
+  padding: 16px 20px;
+  border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
+}
+
+.hp-addon-item:last-child {
+  border-right: none;
 }
 
 .hp-addon-name {
@@ -233,9 +178,9 @@
 
 .hp-addon-desc {
   font-size: var(--font-size-xs);
-  color: var(--text-secondary);
-  margin-top: 4px;
-  line-height: 1.4;
+  color: var(--text-muted);
+  margin-top: 3px;
+  line-height: 1.45;
 }
 
 .hp-addon-footer {
@@ -253,4 +198,19 @@
 
 .hp-cta-btn {
   width: 100%;
+}
+
+@media (max-width: 1024px) {
+  .hp-addons-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hp-addon-item {
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .hp-addon-item:last-child {
+    border-bottom: none;
+  }
 }

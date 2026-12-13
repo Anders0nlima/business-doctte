@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { X, Calendar } from 'lucide-react';
+import { X } from 'lucide-react';
 import { multiClinicService } from '../../services/multiClinicAnalyticsService';
+import { useModalEscape } from '../../hooks/useModalEscape';
+import SelectDropdown from '../common/SelectDropdown';
 import { toast } from 'sonner';
 
 export default function ScheduleModal({ isOpen, onClose, connectedClinics = [], initialLead = null, onSuccess }) {
@@ -14,6 +16,8 @@ export default function ScheduleModal({ isOpen, onClose, connectedClinics = [], 
   const [procedureName, setProcedureName] = useState('Primeira Consulta Avaliativa');
   const [value, setValue] = useState('250');
   const [loading, setLoading] = useState(false);
+
+  useModalEscape(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -47,44 +51,47 @@ export default function ScheduleModal({ isOpen, onClose, connectedClinics = [], 
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 480 }}>
+    <div className="modal-overlay" onClick={onClose}>
+      <div
+        className="modal-box"
+        style={{ maxWidth: 480 }}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Agendar consulta na rede"
+      >
         <div className="modal-header">
-          <div className="flex items-center gap-2">
-            <Calendar style={{ width: 16, height: 16, color: 'var(--text-secondary)' }} strokeWidth={1.75} />
-            <h2>Agendar Consulta na Rede</h2>
-          </div>
+          <h2>Agendar consulta na rede</h2>
           <button
             type="button"
             onClick={onClose}
             className="modal-close"
+            aria-label="Fechar modal"
           >
-            <X style={{ width: 16, height: 16 }} />
+            <X size={16} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
             <div className="form-group">
-              <label>Unidade de Atendimento *</label>
-              <select
+              <label>Unidade de atendimento *</label>
+              <SelectDropdown
                 value={clinicId}
-                onChange={(e) => setClinicId(e.target.value)}
-                required
-              >
-                {connectedClinics.map((asset) => {
+                onChange={setClinicId}
+                ariaLabel="Unidade de atendimento"
+                options={connectedClinics.map((asset) => {
                   const name = asset.alias_name || asset.clinic?.name || 'Clínica';
-                  return (
-                    <option key={asset.clinic_id} value={asset.clinic_id}>
-                      {name} {asset.region_group ? `(${asset.region_group})` : ''}
-                    </option>
-                  );
+                  return {
+                    value: asset.clinic_id,
+                    label: `${name}${asset.region_group ? ` (${asset.region_group})` : ''}`,
+                  };
                 })}
-              </select>
+              />
             </div>
 
             <div className="form-group">
-              <label>Nome do Paciente *</label>
+              <label>Nome do paciente *</label>
               <input
                 type="text"
                 required
@@ -124,7 +131,7 @@ export default function ScheduleModal({ isOpen, onClose, connectedClinics = [], 
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="form-group">
+              <div className="form-group" style={{ marginBottom: 0 }}>
                 <label>Procedimento</label>
                 <input
                   type="text"
@@ -132,8 +139,8 @@ export default function ScheduleModal({ isOpen, onClose, connectedClinics = [], 
                   onChange={(e) => setProcedureName(e.target.value)}
                 />
               </div>
-              <div className="form-group">
-                <label>Valor Previsto (R$)</label>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Valor previsto (R$)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -145,19 +152,11 @@ export default function ScheduleModal({ isOpen, onClose, connectedClinics = [], 
           </div>
 
           <div className="modal-footer">
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn btn-secondary"
-            >
+            <button type="button" onClick={onClose} className="btn btn-secondary">
               Cancelar
             </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn btn-primary"
-            >
-              {loading ? 'Confirmando...' : 'Confirmar Agendamento'}
+            <button type="submit" disabled={loading} className="btn btn-primary">
+              {loading ? 'Confirmando...' : 'Confirmar agendamento'}
             </button>
           </div>
         </form>

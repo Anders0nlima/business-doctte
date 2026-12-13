@@ -6,7 +6,7 @@
 
 .pool-top-grid {
   display: grid;
-  grid-template-columns: 1.1fr 1.4fr;
+  grid-template-columns: 1.05fr 1.45fr;
   gap: 16px;
 }
 
@@ -19,32 +19,26 @@
 .pool-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-.pool-balance-head {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
 }
 
 .pool-label {
   font-size: var(--font-size-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
 .pool-balance-value {
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-size-xl);
   font-weight: 700;
   color: var(--text-primary);
+  margin-top: 4px;
 }
 
 .pool-hint {
@@ -69,21 +63,21 @@
 .pool-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .pool-field-label {
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-secondary);
 }
 
 .pool-amount-plus {
-  color: #047857;
-  font-weight: 700;
+  color: #059669;
+  font-weight: 600;
 }
 
 .pool-amount-minus {
-  color: #b91c1c;
-  font-weight: 700;
+  color: #dc2626;
+  font-weight: 600;
 }

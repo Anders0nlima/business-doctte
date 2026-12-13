@@ -3,7 +3,8 @@ import { useBusinessAuth } from '../contexts/BusinessAuthContext';
 import { useBranding } from '../contexts/BrandingContext';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import SelectDropdown from '../components/common/SelectDropdown';
 import { toast } from 'sonner';
 
 export default function OnboardingPage() {
@@ -16,20 +17,17 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
 
-  // Se o usuário já possui organizações previamente cadastradas, redireciona ao painel
   useEffect(() => {
     if (!loadingOrgs && organizations.length > 0 && step === 1 && !loading) {
       navigate('/', { replace: true });
     }
   }, [loadingOrgs, organizations, step, loading, navigate]);
 
-  // Step 1: Organization Data
   const [orgName, setOrgName] = useState('');
   const [legalName, setLegalName] = useState('');
   const [taxId, setTaxId] = useState('');
   const [primaryNiche, setPrimaryNiche] = useState('multidisciplinar');
 
-  // Step 2: First Clinic Link & Auto-Detection
   const [clinicIdentifier, setClinicIdentifier] = useState('');
   const [clinicPin, setClinicPin] = useState('');
   const [ownedClinics, setOwnedClinics] = useState([]);
@@ -130,8 +128,8 @@ export default function OnboardingPage() {
         padding: 24,
       }}
     >
-      <div className="card" style={{ width: '100%', maxWidth: 520, padding: 32 }}>
-        <div className="flex items-center gap-2 mb-6">
+      <div className="card page-enter" style={{ width: '100%', maxWidth: 520, padding: 28 }}>
+        <div className="flex items-center gap-3 mb-6">
           {showCustomBrand && branding.logo_light_url ? (
             <img src={branding.logo_light_url} alt={onbTitle} style={{ maxHeight: 32, maxWidth: 180, objectFit: 'contain' }} />
           ) : (
@@ -162,29 +160,29 @@ export default function OnboardingPage() {
               )}
               <div>
                 <h2 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>{onbTitle}</h2>
-                <span className="text-muted" style={{ fontSize: '0.6875rem' }}>Onboarding Corporativo</span>
+                <span className="text-muted text-xs">Onboarding corporativo</span>
               </div>
             </>
           )}
         </div>
 
         {step === 1 ? (
-          <form onSubmit={handleCreateOrg} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <form onSubmit={handleCreateOrg} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <h3 className="font-bold text-primary" style={{ fontSize: '0.875rem' }}>
-                Criar Portfólio Empresarial (Business Account)
+              <h3 className="font-semibold text-primary" style={{ fontSize: 'var(--font-size-md)' }}>
+                Criar portfólio empresarial
               </h3>
               <p className="text-xs text-muted" style={{ marginTop: 2 }}>
-                Uma conta guarda-chuva para gerenciar todas as suas clínicas, filiais ou clientes de tráfego.
+                Conta guarda-chuva para gerenciar clínicas, filiais ou rede de atendimento.
               </p>
             </div>
 
             <div className="form-group" style={{ margin: 0 }}>
-              <label>Nome do Grupo Médico / Holding / Rede *</label>
+              <label>Nome do grupo médico / holding *</label>
               <input
                 type="text"
                 required
-                placeholder="Ex: Grupo Hospitalar Paulista ou Rede Doctte"
+                placeholder="Ex: Grupo Hospitalar Paulista"
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value)}
               />
@@ -192,7 +190,7 @@ export default function OnboardingPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="form-group" style={{ margin: 0 }}>
-                <label>Razão Social (Opcional)</label>
+                <label>Razão social (opcional)</label>
                 <input
                   type="text"
                   placeholder="Ex: Holding Médica Ltda"
@@ -202,7 +200,7 @@ export default function OnboardingPage() {
               </div>
 
               <div className="form-group" style={{ margin: 0 }}>
-                <label>CNPJ Matriz (Opcional)</label>
+                <label>CNPJ matriz (opcional)</label>
                 <input
                   type="text"
                   placeholder="00.000.000/0001-00"
@@ -213,97 +211,79 @@ export default function OnboardingPage() {
             </div>
 
             <div className="form-group" style={{ margin: 0 }}>
-              <label>Nicho Principal</label>
-              <select
+              <label>Nicho principal</label>
+              <SelectDropdown
                 value={primaryNiche}
-                onChange={(e) => setPrimaryNiche(e.target.value)}
-              >
-                <option value="multidisciplinar">Clínica Multidisciplinar</option>
-                <option value="oftalmologia">Oftalmologia</option>
-                <option value="ortopedia">Ortopedia</option>
-                <option value="dermatologia_estetica">Dermatologia & Estética</option>
-                <option value="odontologia">Odontologia</option>
-                <option value="rede_franquias">Rede de Franquias</option>
-              </select>
+                onChange={setPrimaryNiche}
+                ariaLabel="Nicho principal"
+                options={[
+                  { value: 'multidisciplinar', label: 'Clínica multidisciplinar' },
+                  { value: 'oftalmologia', label: 'Oftalmologia' },
+                  { value: 'ortopedia', label: 'Ortopedia' },
+                  { value: 'dermatologia_estetica', label: 'Dermatologia & Estética' },
+                  { value: 'odontologia', label: 'Odontologia' },
+                  { value: 'rede_franquias', label: 'Rede de franquias' },
+                ]}
+              />
             </div>
 
-            <div style={{ paddingTop: 16, borderTop: '1px solid var(--border-light)', display: 'flex', justifyContent: 'flex-end' }}>
-              <button
-                type="submit"
-                disabled={loading}
-                className="btn btn-primary"
-                style={{ padding: '8px 16px' }}
-              >
-                <span>Avançar para Conexão de Ativos</span>
-                <ArrowRight style={{ width: 14, height: 14 }} />
+            <div style={{ paddingTop: 14, borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" disabled={loading} className="btn btn-primary">
+                <span>Avançar para conexão</span>
+                <ArrowRight size={14} />
               </button>
             </div>
           </form>
         ) : (
-          <form onSubmit={handleConnectFirstClinic} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <form onSubmit={handleConnectFirstClinic} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <h3 className="font-bold text-primary" style={{ fontSize: '0.875rem' }}>
-                Conecte a Primeira Clínica ao Portfólio
+              <h3 className="font-semibold text-primary" style={{ fontSize: 'var(--font-size-md)' }}>
+                Conectar primeira clínica
               </h3>
               <p className="text-xs text-muted" style={{ marginTop: 2 }}>
-                Insira o Doctte ID (DOC-XXXXXX) da clínica e o PIN de Pareamento para liberar dados em tempo real.
+                Informe o Doctte ID (DOC-XXXXXX) e o PIN de pareamento.
               </p>
             </div>
 
             {ownedClinics.length > 0 && (
-              <div
-                style={{
-                  backgroundColor: 'var(--info-bg)',
-                  border: '1px solid var(--info-border)',
-                  borderRadius: 'var(--radius-sm)',
-                  padding: 12,
-                  fontSize: '0.75rem',
-                }}
-              >
-                <div className="font-semibold text-primary flex items-center gap-2" style={{ marginBottom: 8 }}>
-                  <CheckCircle2 style={{ width: 15, height: 15, color: 'var(--info)' }} />
-                  <span>Clínicas encontradas na sua conta CRM:</span>
+              <div style={{ paddingBottom: 10, borderBottom: '1px solid var(--border-subtle)' }}>
+                <div className="text-xs font-semibold text-secondary" style={{ marginBottom: 6 }}>
+                  Clínicas encontradas na sua conta
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 120, overflowY: 'auto' }}>
-                  {ownedClinics.map((c) => (
+                <div style={{ maxHeight: 128, overflowY: 'auto' }}>
+                  {ownedClinics.map((c, idx) => (
                     <div
                       key={c.id}
-                      className="flex items-center justify-between"
+                      className="flex items-center justify-between gap-2"
                       style={{
-                        backgroundColor: '#ffffff',
-                        padding: '6px 10px',
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1px solid var(--border-light)',
+                        padding: '8px 0',
+                        borderBottom: idx === ownedClinics.length - 1 ? 'none' : '1px solid var(--border-subtle)',
                       }}
                     >
-                      <div className="truncate" style={{ marginRight: 8 }}>
-                        <span className="font-semibold text-primary">{c.name}</span>
-                        <span className="text-muted text-xs" style={{ marginLeft: 6, fontFamily: 'monospace' }}>
-                          [{c.short_code || c.id?.substring(0, 8)}]
+                      <div className="truncate min-w-0">
+                        <span className="font-medium text-primary text-xs">{c.name}</span>
+                        <span className="text-muted text-xs" style={{ marginLeft: 8, fontFamily: 'monospace' }}>
+                          {c.short_code || c.id?.substring(0, 8)}
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => {
                           setClinicIdentifier(c.short_code || c.id);
-                          toast.info(`Clínica ${c.name} selecionada!`);
+                          toast.info(`Clínica ${c.name} selecionada.`);
                         }}
-                        className="btn btn-primary"
-                        style={{ padding: '3px 8px', fontSize: '0.6875rem' }}
+                        className="btn btn-secondary btn-sm"
                       >
                         Selecionar
                       </button>
                     </div>
                   ))}
                 </div>
-                <p className="text-muted" style={{ fontSize: '0.6875rem', marginTop: 8 }}>
-                  Como você é proprietário desta clínica, o PIN é validado diretamente pelo banco.
-                </p>
               </div>
             )}
 
             <div className="form-group" style={{ margin: 0 }}>
-              <label>Doctte ID da Clínica (Código ou UUID)</label>
+              <label>Doctte ID da clínica</label>
               <input
                 type="text"
                 placeholder="Ex: DOC-A1B2C3"
@@ -314,7 +294,7 @@ export default function OnboardingPage() {
             </div>
 
             <div className="form-group" style={{ margin: 0 }}>
-              <label>PIN de Pareamento da Clínica (6 dígitos)</label>
+              <label>PIN de pareamento (6 dígitos)</label>
               <input
                 type="password"
                 maxLength={6}
@@ -325,23 +305,17 @@ export default function OnboardingPage() {
               />
             </div>
 
-            <div className="flex items-center justify-between" style={{ paddingTop: 16, borderTop: '1px solid var(--border-light)' }}>
+            <div className="flex items-center justify-between" style={{ paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="text-xs text-muted"
-                style={{ textDecoration: 'underline' }}
+                className="btn btn-ghost btn-sm"
               >
-                Conectar depois e ir ao Painel
+                Conectar depois
               </button>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="btn btn-primary"
-                style={{ padding: '8px 16px' }}
-              >
-                {loading ? 'Vinculando...' : 'Conectar e Concluir'}
+              <button type="submit" disabled={loading} className="btn btn-primary">
+                {loading ? 'Vinculando...' : 'Conectar e concluir'}
               </button>
             </div>
           </form>

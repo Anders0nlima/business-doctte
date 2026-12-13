@@ -1,11 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { buildBrandCssVariables } from '../../utils/brandingThemeHelpers';
+import SegmentedControl from '../common/SegmentedControl';
 import './WhitelabelLivePreview.css';
 
 const PREVIEW_MODES = [
   { id: 'login', label: 'Login' },
-  { id: 'crm', label: 'Topo CRM' },
-  { id: 'patient', label: 'Portal Paciente' },
+  { id: 'crm', label: 'Topo' },
+  { id: 'patient', label: 'Portal' },
   { id: 'pdf', label: 'PDF & PWA' },
 ];
 
@@ -36,28 +37,18 @@ export default function WhitelabelLivePreview({ draft, domains = [] }) {
     <div className="wl-preview-panel">
       <div className="wl-preview-header">
         <div>
-          <div className="text-xs font-bold text-primary" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Preview ao Vivo
-          </div>
-          <div className="text-xs text-muted">Atualiza instantaneamente com seu rascunho</div>
+          <div className="text-sm font-semibold text-primary">Preview ao vivo</div>
+          <div className="text-xs text-muted">Atualiza conforme o rascunho</div>
         </div>
 
-        <div className="nav-pills">
-          {PREVIEW_MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`nav-pill-btn ${mode === m.id ? 'active' : ''}`}
-              style={{ padding: '4px 10px', fontSize: '0.72rem' }}
-              onClick={() => setMode(m.id)}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          options={PREVIEW_MODES}
+          value={mode}
+          onChange={setMode}
+          ariaLabel="Modo de visualização"
+        />
       </div>
 
-      {/* Browser Chrome Frame */}
       <div className="wl-preview-browser">
         <div className="wl-preview-browser-bar">
           <div className="wl-preview-tab-pill">
@@ -69,7 +60,8 @@ export default function WhitelabelLivePreview({ draft, domains = [] }) {
           <div className="wl-preview-url">https://{primaryCrmDomain}</div>
         </div>
 
-        {mode === 'login' && (
+        <div key={mode} className="tab-panel-enter">
+          {mode === 'login' && (
           <div
             className="wl-mock-login"
             style={{
@@ -142,7 +134,7 @@ export default function WhitelabelLivePreview({ draft, domains = [] }) {
             <div className="wl-mock-crm-content">
               <div className="flex items-center justify-between">
                 <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a' }}>
-                  Agenda do Dia — Unidade Matriz
+                  Agenda do Dia — Matriz
                 </span>
                 <span
                   style={{
@@ -160,16 +152,16 @@ export default function WhitelabelLivePreview({ draft, domains = [] }) {
 
               <div className="wl-mock-kpi-row">
                 <div className="wl-mock-kpi">
-                  <div style={{ fontSize: '0.62rem', color: '#64748b', textTransform: 'uppercase' }}>Consultas</div>
+                  <div style={{ fontSize: '0.65rem', color: '#64748b' }}>Consultas</div>
                   <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>42</div>
                 </div>
                 <div className="wl-mock-kpi">
-                  <div style={{ fontSize: '0.62rem', color: '#64748b', textTransform: 'uppercase' }}>Confirmados</div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 700, color: accent }}>94%</div>
+                  <div style={{ fontSize: '0.65rem', color: '#64748b' }}>Confirmados</div>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>94%</div>
                 </div>
                 <div className="wl-mock-kpi">
-                  <div style={{ fontSize: '0.62rem', color: '#64748b', textTransform: 'uppercase' }}>Receita</div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#059669' }}>R$ 18,4k</div>
+                  <div style={{ fontSize: '0.65rem', color: '#64748b' }}>Receita</div>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>R$ 18,4k</div>
                 </div>
               </div>
             </div>
@@ -188,11 +180,11 @@ export default function WhitelabelLivePreview({ draft, domains = [] }) {
                 Confirme sua presença para amanhã às 14:30
               </div>
               <div className="wl-mock-btn" style={{ backgroundColor: buttonBg, color: buttonText }}>
-                Confirmar Consulta em 1 Clique
+                Confirmar Consulta
               </div>
               {draft.patient_invite_code && (
                 <div style={{ fontSize: '0.62rem', color: '#475569', fontWeight: 600 }}>
-                  Código do App: <span style={{ fontFamily: 'monospace' }}>{draft.patient_invite_code}</span>
+                  Código: <span style={{ fontFamily: 'monospace' }}>{draft.patient_invite_code}</span>
                 </div>
               )}
               {draft.powered_by_visible && (
@@ -208,7 +200,7 @@ export default function WhitelabelLivePreview({ draft, domains = [] }) {
           <div className="wl-mock-pdf-wrap">
             <div className="wl-mock-pdf-sheet">
               <div>
-                <div className="flex items-center justify-between" style={{ borderBottom: `2px solid ${accent}`, paddingBottom: 8, marginBottom: 10 }}>
+                <div className="flex items-center justify-between" style={{ borderBottom: `1px solid ${accent}`, paddingBottom: 8, marginBottom: 10 }}>
                   {lightLogo ? (
                     <img src={lightLogo} alt={brandName} style={{ maxHeight: 22, maxWidth: 110, objectFit: 'contain' }} />
                   ) : (
@@ -228,7 +220,7 @@ export default function WhitelabelLivePreview({ draft, domains = [] }) {
             </div>
 
             <div className="wl-mock-pwa-box">
-              <div className="wl-mock-pwa-tile" style={{ borderColor: accent }}>
+              <div className="wl-mock-pwa-tile">
                 {draft.pwa_icon_192_url ? (
                   <img src={draft.pwa_icon_192_url} alt={shortName} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                 ) : (
@@ -236,10 +228,11 @@ export default function WhitelabelLivePreview({ draft, domains = [] }) {
                 )}
               </div>
               <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0f172a' }}>{shortName}</div>
-              <div style={{ fontSize: '0.65rem', color: '#64748b' }}>Ícone PWA & Barra de Tarefas</div>
+              <div style={{ fontSize: '0.65rem', color: '#64748b' }}>Ícone PWA</div>
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

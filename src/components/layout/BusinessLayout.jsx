@@ -10,6 +10,7 @@ import './BusinessLayout.css';
 
 export default function BusinessLayout() {
   const [connectModalOpen, setConnectModalOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [stripDismissed, setStripDismissed] = useState(false);
   const { currentOrg } = useBusinessAuth();
   const { recurringAlert } = useBusinessSubscriptions(currentOrg?.id);
@@ -23,12 +24,16 @@ export default function BusinessLayout() {
 
   return (
     <div className="business-layout">
-      {/* Fixed Left Sidebar */}
-      <Sidebar />
+      <Sidebar
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
+      />
 
-      {/* Main Content Area */}
       <div className="business-main-container">
-        <Header onOpenConnectModal={() => setConnectModalOpen(true)} />
+        <Header
+          onOpenConnectModal={() => setConnectModalOpen(true)}
+          onOpenMobileMenu={() => setMobileNavOpen(true)}
+        />
         {showRecurringStrip && (
           <RecurringPaymentBanner
             variant="strip"
@@ -41,13 +46,12 @@ export default function BusinessLayout() {
           />
         )}
         <main className="business-content-area">
-          <div className="business-content-wrapper">
+          <div key={location.pathname} className="business-content-wrapper page-enter">
             <Outlet context={{ openConnectModal: () => setConnectModalOpen(true) }} />
           </div>
         </main>
       </div>
 
-      {/* Global Connect Clinic Modal */}
       <ConnectClinicModal
         isOpen={connectModalOpen}
         onClose={() => setConnectModalOpen(false)}

@@ -1,89 +1,89 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { formatCurrencyBRL, formatPercentage } from '../../utils/multiClinicHelpers';
+import DataPanel from '../common/DataPanel';
 
 export default function UnitBenchmarkingTable({ benchmarking = [] }) {
-  return (
-    <div className="card">
-      <div className="flex items-center justify-between mb-3">
-        <div>
-          <h3
-            className="text-xs font-bold text-primary"
-            style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}
-          >
-            Ranking de Unidades (Benchmarking Multi-Clínica)
-          </h3>
-          <p className="text-xs text-muted">
-            Comparativo direto de produtividade, ticket e retenção entre as clínicas
-          </p>
-        </div>
-      </div>
+  const [searchTerm, setSearchTerm] = useState('');
 
+  const filtered = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return benchmarking;
+    return benchmarking.filter(
+      (item) =>
+        String(item.name || '').toLowerCase().includes(q) ||
+        String(item.region || '').toLowerCase().includes(q)
+    );
+  }, [benchmarking, searchTerm]);
+
+  return (
+    <DataPanel
+      title="Ranking de unidades"
+      count={filtered.length}
+      subtitle="Comparativo de faturamento, produtividade e retenção"
+      searchValue={searchTerm}
+      onSearchChange={setSearchTerm}
+      searchPlaceholder="Buscar unidade ou região..."
+      enableSlashShortcut
+    >
       <div style={{ overflowX: 'auto' }}>
         <table className="data-table">
           <thead>
             <tr>
-              <th>Unidade / Região</th>
+              <th style={{ width: 44 }}>#</th>
+              <th>Unidade</th>
               <th style={{ textAlign: 'right' }}>Faturamento</th>
               <th style={{ textAlign: 'right' }}>Consultas</th>
-              <th style={{ textAlign: 'right' }}>Ticket Médio</th>
-              <th style={{ textAlign: 'right' }}>No-Show</th>
-              <th style={{ textAlign: 'right' }}>Conversão Leads</th>
-              <th style={{ textAlign: 'right' }}>Espera Média</th>
+              <th style={{ textAlign: 'right' }}>Ticket médio</th>
+              <th style={{ textAlign: 'right' }}>No-show</th>
+              <th style={{ textAlign: 'right' }}>Conversão</th>
+              <th style={{ textAlign: 'right' }}>Espera média</th>
             </tr>
           </thead>
           <tbody>
-            {benchmarking.map((item, idx) => (
-              <tr key={item.clinicId}>
-                <td>
-                  <div className="font-semibold text-primary flex items-center gap-2">
-                    <span
-                      style={{
-                        fontSize: '0.625rem',
-                        width: 18,
-                        height: 18,
-                        borderRadius: '50%',
-                        backgroundColor: 'var(--bg-tertiary)',
-                        color: 'var(--text-secondary)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontWeight: 700,
-                      }}
-                    >
-                      {idx + 1}
-                    </span>
-                    {item.name}
-                  </div>
-                  <div className="text-xs text-muted" style={{ fontSize: '0.6875rem' }}>
-                    {item.region}
-                  </div>
-                </td>
-                <td style={{ textAlign: 'right', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  {formatCurrencyBRL(item.revenue)}
-                </td>
-                <td style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>
-                  {item.completedAppointments} / {item.totalAppointments}
-                </td>
-                <td style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>
-                  {formatCurrencyBRL(item.averageTicket)}
-                </td>
-                <td style={{ textAlign: 'right' }}>
-                  <span className={item.noShowRate > 20 ? 'text-danger font-semibold' : 'text-secondary'}>
-                    {formatPercentage(item.noShowRate)}
-                  </span>
-                </td>
-                <td style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>
-                  {formatPercentage(item.conversionRate)}
-                </td>
-                <td style={{ textAlign: 'right', color: 'var(--text-muted)' }}>
-                  {item.averageWaitMinutes > 0 ? `${item.averageWaitMinutes} min` : '—'}
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: 28 }} className="text-muted">
+                  Nenhuma unidade encontrada para o filtro informado.
                 </td>
               </tr>
-            ))}
+            ) : (
+              filtered.map((item, idx) => (
+                <tr key={item.clinicId}>
+                  <td className="text-muted" style={{ fontWeight: 600 }}>
+                    {String(idx + 1).padStart(2, '0')}
+                  </td>
+                  <td>
+                    <div className="font-semibold text-primary">{item.name}</div>
+                    {item.region && (
+                      <div className="text-xs text-muted">{item.region}</div>
+                    )}
+                  </td>
+                  <td style={{ textAlign: 'right', fontWeight: 600 }}>
+                    {formatCurrencyBRL(item.revenue)}
+                  </td>
+                  <td style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>
+                    {item.completedAppointments} / {item.totalAppointments}
+                  </td>
+                  <td style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>
+                    {formatCurrencyBRL(item.averageTicket)}
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
+                    <span className={item.noShowRate > 20 ? 'text-danger font-semibold' : 'text-secondary'}>
+                      {formatPercentage(item.noShowRate)}
+                    </span>
+                  </td>
+                  <td style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>
+                    {formatPercentage(item.conversionRate)}
+                  </td>
+                  <td style={{ textAlign: 'right', color: 'var(--text-muted)' }}>
+                    {item.averageWaitMinutes > 0 ? `${item.averageWaitMinutes} min` : '—'}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
-    </div>
+    </DataPanel>
   );
 }
-

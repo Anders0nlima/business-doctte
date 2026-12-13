@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Download, CreditCard, QrCode } from 'lucide-react';
 import { formatBrl, buildInvoicesCsvContent } from '../../utils/businessSubscriptionHelpers';
+import DataPanel from '../common/DataPanel';
+import SelectDropdown from '../common/SelectDropdown';
 import './BusinessInvoicesSection.css';
 
 const INVOICE_STATUS_META = {
@@ -55,78 +57,72 @@ export default function BusinessInvoicesSection({
   };
 
   return (
-    <section className="bi-section">
+    <section className="bi-section page-enter">
       <div className="bi-methods-card">
         <div>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)' }}>
-            Meios de Pagamento da Holding
+          <div className="text-sm font-semibold text-primary">
+            Meios de pagamento da Holding
           </div>
-          <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginTop: 4 }}>
-            Vinculados automaticamente ao assinar planos White-Label ou quitar faturas no checkout.
+          <div className="text-xs text-muted" style={{ marginTop: 2 }}>
+            {activeMethods.length === 0
+              ? 'Nenhum método recorrente conectado para renovações automáticas.'
+              : activeMethods
+                  .map((pm) =>
+                    pm.method_type === 'credit_card'
+                      ? `${(pm.card_brand || 'Cartão').toUpperCase()} •••• ${pm.card_last4 || '0000'}${pm.is_default ? ' (Padrão)' : ''}`
+                      : `Pix Automático${pm.status === 'pending_authorization' ? ' (Aguardando)' : ''}`
+                  )
+                  .join(' · ')}
           </div>
         </div>
 
-        <div className="bi-methods-list">
-          {activeMethods.length === 0 ? (
-            <span className="badge badge-neutral">Nenhum método recorrente ativo</span>
-          ) : (
-            activeMethods.map((pm) => (
-              <div key={pm.id} className="bi-method-chip">
-                <CreditCard size={14} strokeWidth={1.75} style={{ color: 'var(--accent-primary)' }} />
-                <span>
-                  {pm.method_type === 'credit_card'
-                    ? `${(pm.card_brand || 'Cartão').toUpperCase()} •••• ${pm.card_last4 || '0000'}`
-                    : 'Pix Automático Mercado Pago'}
-                </span>
-                {pm.status === 'pending_authorization' ? (
-                  <span className="badge badge-neutral">Aguardando</span>
-                ) : (
-                  pm.is_default && <span className="badge badge-blue">Padrão</span>
-                )}
-              </div>
-            ))
-          )}
-          {onBindHoldingMethod && (
-            <button type="button" className="btn btn-secondary" onClick={onBindHoldingMethod}>
-              <CreditCard size={14} strokeWidth={1.75} />
-              {hasCreditCard ? 'Trocar Cartão Recorrente' : 'Conectar Pix ou Cartão'}
-            </button>
-          )}
-        </div>
+        {onBindHoldingMethod && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onBindHoldingMethod}>
+            <CreditCard size={13} />
+            <span>{hasCreditCard ? 'Trocar cartão' : 'Conectar pagamento'}</span>
+          </button>
+        )}
       </div>
 
-      <div className="bi-toolbar">
-        <div className="bi-filters">
-          <select
-            className="input-premium bi-select"
-            value={scopeFilter}
-            onChange={(e) => setScopeFilter(e.target.value)}
-            aria-label="Filtrar escopo das faturas"
-          >
-            <option value="all">Todas (Holding + Unidades)</option>
-            <option value="holding">Somente Holding / Lote / Pool</option>
-            <option value="units">Somente Unidades Gerenciadas</option>
-          </select>
+      <DataPanel
+        title="Histórico de faturas"
+        count={filteredInvoices.length}
+        toolbarExtra={
+          <div className="bi-filters">
+            <SelectDropdown
+              size="toolbar"
+              style={{ width: 'auto', minWidth: 215 }}
+              value={scopeFilter}
+              onChange={setScopeFilter}
+              ariaLabel="Filtrar escopo das faturas"
+              options={[
+                { value: 'all', label: 'Todas (Holding + Unidades)' },
+                { value: 'holding', label: 'Somente Holding / Lote / Pool' },
+                { value: 'units', label: 'Somente unidades gerenciadas' },
+              ]}
+            />
 
-          <select
-            className="input-premium bi-select"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filtrar status das faturas"
-          >
-            <option value="all">Todos os status</option>
-            <option value="open">Em aberto / Pendentes</option>
-            <option value="paid">Pagas</option>
-          </select>
-        </div>
-
-        <button type="button" className="btn btn-secondary" onClick={handleExportCsv}>
-          <Download size={14} strokeWidth={1.75} />
-          Exportar CSV
-        </button>
-      </div>
-
-      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+            <SelectDropdown
+              size="toolbar"
+              style={{ width: 'auto', minWidth: 185 }}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              ariaLabel="Filtrar status das faturas"
+              options={[
+                { value: 'all', label: 'Todos os status' },
+                { value: 'open', label: 'Em aberto / Pendentes' },
+                { value: 'paid', label: 'Pagas' },
+              ]}
+            />
+          </div>
+        }
+        actions={
+          <button type="button" className="btn btn-secondary btn-sm" onClick={handleExportCsv}>
+            <Download size={13} />
+            <span>Exportar CSV</span>
+          </button>
+        }
+      >
         <div style={{ overflowX: 'auto' }}>
           <table className="data-table">
             <thead>
@@ -134,7 +130,7 @@ export default function BusinessInvoicesSection({
                 <th>Fatura</th>
                 <th>Origem / Unidade</th>
                 <th>Descrição</th>
-                <th>Valor</th>
+                <th style={{ textAlign: 'right' }}>Valor</th>
                 <th>Status</th>
                 <th>Vencimento</th>
                 <th style={{ textAlign: 'right' }}>Ação</th>
@@ -160,7 +156,7 @@ export default function BusinessInvoicesSection({
                       </td>
                       <td>{inv.unit_name || 'Holding Corporativa'}</td>
                       <td>{inv.description || 'Cobrança Doctte'}</td>
-                      <td style={{ fontWeight: 600 }}>{formatBrl(inv.total_brl)}</td>
+                      <td style={{ textAlign: 'right', fontWeight: 600 }}>{formatBrl(inv.total_brl)}</td>
                       <td>
                         <span className={`badge badge-${statusMeta.tone}`}>{statusMeta.label}</span>
                       </td>
@@ -171,14 +167,14 @@ export default function BusinessInvoicesSection({
                         {isPayable ? (
                           <button
                             type="button"
-                            className="btn btn-primary"
+                            className="btn btn-primary btn-sm"
                             onClick={() => onPayInvoice(inv)}
                           >
-                            {hasActivePix ? <QrCode size={13} strokeWidth={1.75} /> : <CreditCard size={13} strokeWidth={1.75} />}
-                            {hasActivePix ? 'Abrir Pix' : 'Quitar Agora'}
+                            {hasActivePix ? <QrCode size={13} /> : <CreditCard size={13} />}
+                            <span>{hasActivePix ? 'Abrir Pix' : 'Quitar'}</span>
                           </button>
                         ) : (
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                          <span className="text-xs text-muted">
                             {inv.paid_at ? new Date(inv.paid_at).toLocaleDateString('pt-BR') : '—'}
                           </span>
                         )}
@@ -190,7 +186,7 @@ export default function BusinessInvoicesSection({
             </tbody>
           </table>
         </div>
-      </div>
+      </DataPanel>
     </section>
   );
 }

@@ -7,68 +7,40 @@ export default function MetricCard({
   subvalue,
   badgeText,
   badgeType = 'neutral', // 'positive' | 'negative' | 'neutral' | 'brand' | 'warning' | 'purple'
-  icon: Icon,
   helperText,
+  progress,
 }) {
-  const getBadgeClass = () => {
-    switch (badgeType) {
-      case 'positive':
-        return 'badge-green';
-      case 'negative':
-        return 'badge-red';
-      case 'warning':
-        return 'badge-orange';
-      case 'purple':
-        return 'badge-purple';
-      case 'brand':
-        return 'badge-blue';
-      default:
-        return 'badge-neutral';
-    }
-  };
-
-  const getVariantClass = () => {
-    switch (badgeType) {
-      case 'positive':
-        return 'variant-positive';
-      case 'negative':
-        return 'variant-negative';
-      case 'warning':
-        return 'variant-warning';
-      case 'purple':
-        return 'variant-purple';
-      case 'brand':
-        return 'variant-brand';
-      default:
-        return 'variant-neutral';
-    }
-  };
+  const inlineContext = badgeText || (!subvalue ? helperText : null);
+  const dotToneClass = `dot-${badgeType}`;
+  const inlineToneClass = `inline-${badgeType}`;
+  const hasProgress = typeof progress === 'number' && Number.isFinite(progress);
+  const clampedProgress = hasProgress ? Math.max(0, Math.min(100, progress)) : 0;
 
   return (
-    <div className={`metric-card ${getVariantClass()}`}>
-      <div className="metric-card-header">
-        <span className="metric-card-title">{title}</span>
-        {Icon && (
-          <div className="metric-card-icon-box">
-            <Icon style={{ width: 16, height: 16 }} strokeWidth={1.5} />
-          </div>
-        )}
-      </div>
+    <div className="metric-card">
+      <div className="metric-card-title">{title}</div>
 
       <div className="metric-card-value-row">
         <span className="metric-card-value">{value}</span>
-        {badgeText && (
-          <span className={`badge ${getBadgeClass()}`}>
-            {badgeText}
+        {inlineContext && (
+          <span className={`metric-card-inline ${inlineToneClass}`}>
+            <span className={`metric-card-dot ${dotToneClass}`} aria-hidden="true" />
+            <span>{inlineContext}</span>
           </span>
         )}
       </div>
 
-      {(subvalue || helperText) && (
-        <div className="metric-card-footer">
-          {subvalue && <span className="metric-card-sub">{subvalue}</span>}
-          {helperText && <span className="metric-card-helper">{helperText}</span>}
+      {hasProgress && (
+        <div className="metric-card-progress-track" aria-hidden="true">
+          <div
+            className={`metric-card-progress-fill fill-${badgeType}`}
+            style={{ width: `${clampedProgress}%` }}
+          />
         </div>
+      )}
+
+      {subvalue && (
+        <div className="metric-card-sub">{subvalue}</div>
       )}
     </div>
   );

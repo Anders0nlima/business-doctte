@@ -397,6 +397,7 @@ export function summarizeConsolidatedUnitsBilling({
       extraClinicSlots: holdingSubscription.extra_clinic_slots || 0,
       extraDomainSlots: holdingSubscription.extra_domain_slots || 0,
       customBaseBrl,
+      patientAppAdFree: Boolean(holdingSubscription.patient_app_ad_free),
     });
     holdingPaidMonthlyCents += holdingCycle === 'annual'
       ? Math.round(toCents(holdingRecurringBrl) / 12)
@@ -527,6 +528,7 @@ export function evaluateBusinessRecurringAlertState({
         extraClinicSlots: subscription?.extra_clinic_slots || 0,
         extraDomainSlots: subscription?.extra_domain_slots || 0,
         customBaseBrl: customHoldingBase,
+        patientAppAdFree: Boolean(subscription?.patient_app_ad_free),
       })
     : 0;
 
@@ -630,6 +632,7 @@ export function computeHoldingRecurringBrl({
   extraClinicSlots = 0,
   extraDomainSlots = 0,
   customBaseBrl = null,
+  patientAppAdFree = false,
 } = {}) {
   const tierKey = HOLDING_PLANS[planTier] && planTier !== 'standard' ? planTier : 'whitelabel';
   const cycle = billingCycle === 'annual' ? 'annual' : 'monthly';
@@ -643,7 +646,12 @@ export function computeHoldingRecurringBrl({
   const domainAdd =
     Math.max(0, Number(extraDomainSlots || 0)) *
     (cycle === 'annual' ? HOLDING_ADDONS.extra_domain_slot.priceAnnual : HOLDING_ADDONS.extra_domain_slot.priceMonthly);
-  return Number((base + clinicAdd + domainAdd).toFixed(2));
+  const adFreeAdd = patientAppAdFree
+    ? (cycle === 'annual'
+        ? (HOLDING_ADDONS.ad_free_patient_app?.priceAnnual || 1490)
+        : (HOLDING_ADDONS.ad_free_patient_app?.priceMonthly || 149))
+    : 0;
+  return Number((base + clinicAdd + domainAdd + adFreeAdd).toFixed(2));
 }
 
 export function buildHoldingBindConfig({
@@ -672,6 +680,7 @@ export function buildHoldingBindConfig({
       extraClinicSlots: subscription?.extra_clinic_slots || 0,
       extraDomainSlots: subscription?.extra_domain_slots || 0,
       customBaseBrl: customBase,
+      patientAppAdFree: Boolean(subscription?.patient_app_ad_free),
     }),
     nextBillingDate: hasFuture ? subscription.current_period_end : null,
     defaultPaymentMethod: defaultPaymentMethod === 'pix_recurring_mp' ? 'pix_recurring_mp' : 'credit_card',

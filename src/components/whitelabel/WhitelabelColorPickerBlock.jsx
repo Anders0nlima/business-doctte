@@ -1,5 +1,4 @@
 import React, { useId, useMemo } from 'react';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import {
   CORPORATE_COLOR_PRESETS,
   evaluateBrandColorAccessibility,
@@ -13,8 +12,8 @@ export default function WhitelabelColorPickerBlock({
   label,
   value,
   fallbackHex = '#0071e3',
-  wcagTitle = 'Auditoria de Contraste WCAG 2.1',
-  wcagApprovedText = 'Contraste aprovado para botões, links, abas ativas e cabeçalho corporativo.',
+  wcagTitle = 'Contraste WCAG 2.1',
+  wcagApprovedText = 'Contraste aprovado para botões, links e cabeçalho.',
   contrastTargetLabel = 'Texto em botões',
   onChange,
 }) {
@@ -48,7 +47,7 @@ export default function WhitelabelColorPickerBlock({
             id={inputId}
             type="text"
             maxLength={7}
-            style={{ width: 130, fontFamily: 'monospace', textTransform: 'uppercase' }}
+            style={{ width: 120, fontFamily: 'monospace', textTransform: 'uppercase' }}
             value={value || ''}
             onChange={(e) => onChange(e.target.value)}
             onBlur={handleHexBlur}
@@ -74,27 +73,14 @@ export default function WhitelabelColorPickerBlock({
         ))}
       </div>
 
-      <div className={`wl-wcag-box ${wcag.warnings.length > 0 ? 'warn' : ''}`}>
-        <div className="wl-wcag-top">
-          <div className="flex items-center gap-2 text-xs font-semibold text-primary">
-            {wcag.warnings.length > 0 ? (
-              <AlertTriangle style={{ width: 15, height: 15, color: 'var(--warning)' }} />
-            ) : (
-              <CheckCircle2 style={{ width: 15, height: 15, color: 'var(--success)' }} />
-            )}
-            <span>{wcagTitle}</span>
-          </div>
-          <span className={`badge ${wcag.level === 'WARN' ? 'badge-orange' : 'badge-green'}`}>
-            Nível {wcag.level} ({effectiveContrast}:1)
-          </span>
+      <div className="wl-wcag-row">
+        <div className="text-xs text-muted">
+          <strong className="text-secondary">{wcagTitle}:</strong>{' '}
+          {wcag.warnings.length > 0 ? wcag.warnings[0] : wcagApprovedText}
         </div>
-        {wcag.warnings.length > 0 ? (
-          wcag.warnings.map((w, idx) => (
-            <div key={idx} className="text-xs text-secondary">{w}</div>
-          ))
-        ) : (
-          <div className="text-xs text-muted">{wcagApprovedText}</div>
-        )}
+        <span className={`badge ${wcag.level === 'WARN' ? 'badge-orange' : 'badge-green'}`}>
+          {wcag.level} ({effectiveContrast}:1)
+        </span>
       </div>
     </div>
   );

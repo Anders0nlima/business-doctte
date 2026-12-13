@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { Wallet, ArrowRightLeft, QrCode } from 'lucide-react';
+import { QrCode } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatBrl, canHoldingManageUnitBilling, validatePoolAllocationAmount } from '../../utils/businessSubscriptionHelpers';
+import DataPanel from '../common/DataPanel';
+import SelectDropdown from '../common/SelectDropdown';
 import './HoldingPoolWalletSection.css';
 
 const LEDGER_LABELS = {
@@ -10,6 +12,7 @@ const LEDGER_LABELS = {
   usage_pool_debit: 'Excedente automático',
   refund: 'Estorno',
   manual_adjustment: 'Ajuste corporativo',
+  cotapubli_tv_credit: 'Crédito Mídia TV (Cotapubli)',
 };
 
 export default function HoldingPoolWalletSection({
@@ -58,59 +61,51 @@ export default function HoldingPoolWalletSection({
   };
 
   return (
-    <section className="pool-section">
+    <section className="pool-section page-enter">
       <div className="pool-top-grid">
         <div className="pool-card">
-          <div className="pool-balance-head">
-            <div>
-              <div className="pool-label">Saldo Pool Corporativo</div>
-              <div className="pool-balance-value">{formatBrl(availableBalance)}</div>
-            </div>
-            <Wallet size={18} strokeWidth={1.75} style={{ color: 'var(--accent-primary)' }} />
+          <div>
+            <div className="pool-label">Saldo Pool corporativo</div>
+            <div className="pool-balance-value tabular-nums">{formatBrl(availableBalance)}</div>
           </div>
 
           <p className="pool-hint">
-            Créditos pré-pagos centralizados (Pix ou Cartão) para transferir sob demanda às unidades aprovadas ou cobrir excedentes de IA e Telemedicina automaticamente.
+            Créditos pré-pagos para transferir às unidades ou cobrir excedentes de IA e Telemedicina.
           </p>
 
           <div>
             <button type="button" className="btn btn-primary" onClick={onOpenPoolTopup}>
-              <QrCode size={15} strokeWidth={1.75} />
-              Recarregar Pool (Pix / Cartão)
+              <QrCode size={14} />
+              <span>Recarregar Pool</span>
             </button>
           </div>
         </div>
 
         <form className="pool-card" onSubmit={handleTransfer}>
-          <div className="pool-balance-head">
-            <div>
-              <div className="pool-label">Distribuir Créditos para Unidade</div>
-              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)', marginTop: 2 }}>
-                Transferência atômica imediata
-              </div>
+          <div>
+            <div className="pool-label">Distribuir créditos para unidade</div>
+            <div className="text-sm font-semibold text-primary" style={{ marginTop: 2 }}>
+              Transferência imediata do saldo da holding
             </div>
-            <ArrowRightLeft size={16} strokeWidth={1.75} style={{ color: 'var(--text-muted)' }} />
           </div>
 
           <div className="pool-form-grid">
             <label className="pool-field">
               <span className="pool-field-label">Unidade destino</span>
-              <select
-                className="input-premium"
+              <SelectDropdown
                 value={resolvedClinicId}
-                onChange={(e) => setSelectedClinicId(e.target.value)}
+                onChange={setSelectedClinicId}
                 disabled={managedUnits.length === 0 || transferring}
-              >
-                {managedUnits.length === 0 ? (
-                  <option value="">Nenhuma unidade autorizada</option>
-                ) : (
-                  managedUnits.map((unit) => (
-                    <option key={unit.clinic_id} value={unit.clinic_id}>
-                      {unit.alias_name || unit.clinic?.name || 'Unidade'}
-                    </option>
-                  ))
-                )}
-              </select>
+                ariaLabel="Unidade destino"
+                options={
+                  managedUnits.length === 0
+                    ? [{ value: '', label: 'Nenhuma unidade autorizada' }]
+                    : managedUnits.map((unit) => ({
+                        value: unit.clinic_id,
+                        label: unit.alias_name || unit.clinic?.name || 'Unidade',
+                      }))
+                }
+              />
             </label>
 
             <label className="pool-field">
@@ -138,10 +133,7 @@ export default function HoldingPoolWalletSection({
         </form>
       </div>
 
-      <div className="card">
-        <div className="pool-label" style={{ marginBottom: 12 }}>
-          Extrato do Pool Corporativo ({poolLedger.length})
-        </div>
+      <DataPanel title="Extrato do Pool corporativo" count={poolLedger.length}>
         <div style={{ overflowX: 'auto' }}>
           <table className="data-table">
             <thead>
@@ -149,15 +141,15 @@ export default function HoldingPoolWalletSection({
                 <th>Data</th>
                 <th>Tipo</th>
                 <th>Descrição</th>
-                <th>Valor</th>
-                <th>Saldo Após</th>
+                <th style={{ textAlign: 'right' }}>Valor</th>
+                <th style={{ textAlign: 'right' }}>Saldo após</th>
               </tr>
             </thead>
             <tbody>
               {poolLedger.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ textAlign: 'center', padding: 24 }} className="text-muted">
-                    Nenhuma movimentação no Pool Corporativo ainda.
+                  <td colSpan={5} style={{ textAlign: 'center', padding: 28 }} className="text-muted">
+                    Nenhuma movimentação no Pool corporativo ainda.
                   </td>
                 </tr>
               ) : (
@@ -165,17 +157,19 @@ export default function HoldingPoolWalletSection({
                   const amt = Number(entry.amount_brl || 0);
                   return (
                     <tr key={entry.id}>
-                      <td>{new Date(entry.created_at).toLocaleDateString('pt-BR')}</td>
+                      <td className="text-secondary">{new Date(entry.created_at).toLocaleDateString('pt-BR')}</td>
                       <td>
-                        <span className="badge badge-neutral">
+                        <span className="badge badge-neutral badge-tag">
                           {LEDGER_LABELS[entry.entry_type] || entry.entry_type}
                         </span>
                       </td>
                       <td>{entry.description}</td>
-                      <td className={amt >= 0 ? 'pool-amount-plus' : 'pool-amount-minus'}>
+                      <td style={{ textAlign: 'right' }} className={amt >= 0 ? 'pool-amount-plus' : 'pool-amount-minus'}>
                         {amt >= 0 ? `+${formatBrl(amt)}` : formatBrl(amt)}
                       </td>
-                      <td className="font-semibold">{formatBrl(entry.balance_after_brl)}</td>
+                      <td style={{ textAlign: 'right' }} className="font-semibold">
+                        {formatBrl(entry.balance_after_brl)}
+                      </td>
                     </tr>
                   );
                 })
@@ -183,7 +177,7 @@ export default function HoldingPoolWalletSection({
             </tbody>
           </table>
         </div>
-      </div>
+      </DataPanel>
     </section>
   );
 }

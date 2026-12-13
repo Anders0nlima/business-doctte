@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Check, Copy, ExternalLink } from 'lucide-react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { brandingService } from '../../services/brandingService';
+import SegmentedControl from '../common/SegmentedControl';
+import SelectDropdown from '../common/SelectDropdown';
+import ToggleSwitch from '../common/ToggleSwitch';
 import WhitelabelWidgetUnitsTable from './WhitelabelWidgetUnitsTable';
 import {
   buildWidgetEmbedUrl,
@@ -147,152 +150,148 @@ export default function WhitelabelWidgetSection({
   return (
     <div className="wl-widget-section">
       <div>
-        <h3 className="text-lg font-semibold text-primary">Widget de Agendamento para o Site</h3>
+        <h3 className="text-md font-semibold text-primary">Widget de agendamento no site</h3>
         <p className="text-xs text-muted">
-          Incorpore o agendador com as cores e identidade da marca diretamente no site institucional da rede ou por unidade.
+          Incorpore o agendador com as cores e marca da rede no site institucional.
         </p>
       </div>
 
-      <div className="wl-widget-card">
-        <div className="wl-widget-target-grid">
-          <div className="wl-widget-field">
-            <label htmlFor="wl-widget-scope">Modo de Exibição</label>
-            <select
-              id="wl-widget-scope"
-              value={selectedScope}
-              onChange={(e) => setSelectedScope(e.target.value)}
-            >
-              <option value="network">Toda a Rede (Seletor Multi-Unidade)</option>
-              <option value="clinic">Unidade Específica</option>
-            </select>
-          </div>
-
-          {selectedScope === 'clinic' && (
-            <div className="wl-widget-field">
-              <label htmlFor="wl-widget-unit">Unidade Selecionada</label>
-              <select
-                id="wl-widget-unit"
-                value={selectedClinicId}
-                onChange={(e) => setSelectedClinicId(e.target.value)}
-              >
-                {readinessSummary.map(({ asset, readiness }) => (
-                  <option key={asset.clinic_id} value={asset.clinic_id}>
-                    {(asset.alias_name || asset.clinic?.name || 'Unidade')} ({readiness.ready ? 'Pronta' : readiness.label})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+      <div className="wl-widget-target-grid">
+        <div className="form-group" style={{ margin: 0 }}>
+          <label htmlFor="wl-widget-scope">Modo de exibição</label>
+          <SelectDropdown
+            id="wl-widget-scope"
+            value={selectedScope}
+            onChange={setSelectedScope}
+            ariaLabel="Modo de exibição"
+            options={[
+              { value: 'network', label: 'Toda a rede (seletor multi-unidade)' },
+              { value: 'clinic', label: 'Unidade específica' },
+            ]}
+          />
         </div>
 
-        <div className="wl-widget-controls-row">
-          <div className="wl-widget-tabs" role="tablist" aria-label="Formato de incorporação">
-            {FORMAT_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                role="tab"
-                aria-selected={format === opt.id}
-                className={`wl-widget-tab-btn ${format === opt.id ? 'active' : ''}`}
-                onClick={() => setFormat(opt.id)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="wl-widget-toggles">
-            <label className="wl-widget-toggle-label">
-              <input
-                type="checkbox"
-                checked={headerMode === 'brand'}
-                onChange={(e) => setHeaderMode(e.target.checked ? 'brand' : 'none')}
-              />
-              <span>Faixa com logo</span>
-            </label>
-            <label className="wl-widget-toggle-label">
-              <input
-                type="checkbox"
-                checked={transparentBg}
-                onChange={(e) => setTransparentBg(e.target.checked)}
-              />
-              <span>Sem borda externa</span>
-            </label>
-            <label className="wl-widget-toggle-label">
-              <input
-                type="checkbox"
-                checked={fullWidth}
-                onChange={(e) => setFullWidth(e.target.checked)}
-              />
-              <span>Largura total</span>
-            </label>
-          </div>
-        </div>
-
-        {format === 'floating' && (
-          <div className="wl-widget-field">
-            <label htmlFor="wl-widget-btn-label">Texto do Botão Flutuante</label>
-            <input
-              id="wl-widget-btn-label"
-              type="text"
-              maxLength={40}
-              value={buttonLabel}
-              onChange={(e) => setButtonLabel(e.target.value)}
-              placeholder="Agendar Consulta"
+        {selectedScope === 'clinic' && (
+          <div className="form-group" style={{ margin: 0 }}>
+            <label htmlFor="wl-widget-unit">Unidade selecionada</label>
+            <SelectDropdown
+              id="wl-widget-unit"
+              value={selectedClinicId}
+              onChange={setSelectedClinicId}
+              ariaLabel="Unidade selecionada"
+              options={readinessSummary.map(({ asset, readiness }) => ({
+                value: asset.clinic_id,
+                label: `${asset.alias_name || asset.clinic?.name || 'Unidade'} (${readiness.ready ? 'Pronta' : readiness.label})`,
+              }))}
             />
           </div>
         )}
+      </div>
 
-        {readyUnits.length === 0 && !loadingProfiles && (
-          <div className="wl-widget-warn">
-            <AlertCircle style={{ width: 15, height: 15, flexShrink: 0 }} strokeWidth={1.75} />
-            <span>
-              Nenhuma unidade conectada está publicada com agendamento online ativo no CRM ainda. Publique ao menos uma unidade para ativar o Widget.
-            </span>
-          </div>
-        )}
-
-        <textarea
-          readOnly
-          className="wl-widget-textarea"
-          rows={format === 'iframe' ? 6 : 3}
-          value={codeSnippet || 'Selecione uma unidade pronta ou publique ao menos uma clínica da rede no CRM.'}
-          aria-label="Snippet HTML do Widget White-Label"
+      <div className="wl-widget-controls-row">
+        <SegmentedControl
+          options={FORMAT_OPTIONS}
+          value={format}
+          onChange={setFormat}
+          ariaLabel="Formato de incorporação"
         />
 
-        <div className="wl-widget-actions">
-          <span className="text-xs text-muted">
-            {format === 'iframe'
-              ? 'Compatível com WordPress, Elementor, Wix, Webflow e HTML estático.'
-              : format === 'script'
-                ? 'Script leve com ajuste automático de altura sem barra dupla de rolagem.'
-                : 'Botão flutuante fixo com abertura de modal responsivo sobre o site.'}
-          </span>
-
-          <div className="wl-widget-buttons">
-            {embedUrl && (
-              <a
-                href={embedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-secondary"
-              >
-                <ExternalLink style={{ width: 14, height: 14 }} strokeWidth={1.75} />
-                <span>Testar Widget</span>
-              </a>
-            )}
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!codeSnippet}
-              onClick={handleCopy}
-            >
-              {copied ? <Check style={{ width: 14, height: 14 }} /> : <Copy style={{ width: 14, height: 14 }} strokeWidth={1.75} />}
-              <span>{copied ? 'Copiado' : 'Copiar Código'}</span>
-            </button>
-          </div>
+        <div className="wl-widget-toggles">
+          <label className="wl-widget-toggle-label">
+            <ToggleSwitch
+              size="sm"
+              checked={headerMode === 'brand'}
+              onChange={(e) => setHeaderMode(e.target.checked ? 'brand' : 'none')}
+              ariaLabel="Faixa com logo"
+            />
+            <span>Faixa com logo</span>
+          </label>
+          <label className="wl-widget-toggle-label">
+            <ToggleSwitch
+              size="sm"
+              checked={transparentBg}
+              onChange={(e) => setTransparentBg(e.target.checked)}
+              ariaLabel="Sem borda externa"
+            />
+            <span>Sem borda externa</span>
+          </label>
+          <label className="wl-widget-toggle-label">
+            <ToggleSwitch
+              size="sm"
+              checked={fullWidth}
+              onChange={(e) => setFullWidth(e.target.checked)}
+              ariaLabel="Largura total"
+            />
+            <span>Largura total</span>
+          </label>
         </div>
       </div>
+
+      {format === 'floating' && (
+        <div className="form-group tab-panel-enter" style={{ margin: 0 }}>
+          <label htmlFor="wl-widget-btn-label">Texto do botão flutuante</label>
+          <input
+            id="wl-widget-btn-label"
+            type="text"
+            maxLength={40}
+            value={buttonLabel}
+            onChange={(e) => setButtonLabel(e.target.value)}
+            placeholder="Agendar Consulta"
+          />
+        </div>
+      )}
+
+      {readyUnits.length === 0 && !loadingProfiles && (
+        <div className="wl-widget-warn">
+          <span className="status-dot warning" aria-hidden="true" />
+          <span>
+            Nenhuma unidade conectada possui agendamento online publicado no CRM ainda.
+          </span>
+        </div>
+      )}
+
+      <textarea
+        readOnly
+        className="wl-widget-textarea"
+        rows={format === 'iframe' ? 6 : 3}
+        value={codeSnippet || 'Selecione uma unidade pronta ou publique ao menos uma clínica no CRM.'}
+        aria-label="Snippet HTML do Widget White-Label"
+      />
+
+      <div className="wl-widget-actions">
+        <span className="text-xs text-muted">
+          {format === 'iframe'
+            ? 'Compatível com WordPress, Elementor, Wix, Webflow e HTML.'
+            : format === 'script'
+              ? 'Ajuste automático de altura sem barra dupla de rolagem.'
+              : 'Botão flutuante fixo com abertura de modal responsivo.'}
+        </span>
+
+        <div className="wl-widget-buttons">
+          {embedUrl && (
+            <a
+              href={embedUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary btn-sm"
+            >
+              <ExternalLink size={13} />
+              <span>Testar</span>
+            </a>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={!codeSnippet}
+            onClick={handleCopy}
+          >
+            {copied ? <Check size={13} /> : <Copy size={13} />}
+            <span>{copied ? 'Copiado' : 'Copiar código'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="wl-widget-divider" />
 
       <WhitelabelWidgetUnitsTable
         readinessSummary={readinessSummary}

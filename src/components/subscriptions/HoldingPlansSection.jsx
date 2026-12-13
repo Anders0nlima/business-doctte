@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Layers, Plus, CreditCard } from 'lucide-react';
+import { Check, Plus, CreditCard } from 'lucide-react';
 import { HOLDING_PLANS, HOLDING_ADDONS } from '../../config/businessPlans';
 import {
   formatBrl,
@@ -8,6 +8,7 @@ import {
   resolveCustomPriceBrl,
   computeHoldingRecurringBrl,
 } from '../../utils/businessSubscriptionHelpers';
+import SegmentedControl from '../common/SegmentedControl';
 import './HoldingPlansSection.css';
 
 const PLAN_ORDER = ['standard', 'whitelabel', 'enterprise'];
@@ -41,29 +42,29 @@ export default function HoldingPlansSection({
         extraClinicSlots: subscription?.extra_clinic_slots || 0,
         extraDomainSlots: subscription?.extra_domain_slots || 0,
         customBaseBrl: activeCustomPrice,
+        patientAppAdFree: Boolean(subscription?.patient_app_ad_free),
       })
     : 0;
 
   return (
-    <section className="hp-section">
+    <section className="hp-section page-enter">
       <div className="hp-status-banner">
         <div className="hp-status-meta">
           <div className="hp-status-heading">
-            <Layers size={16} strokeWidth={1.75} style={{ color: 'var(--accent-primary)' }} />
             <span className="hp-status-title">{limits?.planConfig?.name || 'Business Standard'}</span>
             <span className={`badge ${currentTier === 'standard' ? 'badge-neutral' : 'badge-green'}`}>
               {subscription?.cancel_at_period_end ? 'Cancelamento agendado' : 'Ativo na Holding'}
             </span>
             {activeCustomPrice !== null && subscription?.custom_price_label && (
-              <span className="hp-custom-badge">{subscription.custom_price_label}</span>
+              <span className="badge badge-green">{subscription.custom_price_label}</span>
             )}
           </div>
           <div className="hp-status-quotas">
             <span>
-              Unidades ativas: <strong>{activeUnitsCount} / {limits?.maxClinics ?? 10}</strong>
+              Unidades: <strong>{activeUnitsCount}/{limits?.maxClinics ?? 10}</strong>
             </span>
             <span>
-              Domínios próprios: <strong>{customDomainsCount} / {limits?.maxDomains ?? 0}</strong>
+              Domínios: <strong>{customDomainsCount}/{limits?.maxDomains ?? 0}</strong>
             </span>
             {periodEndFormatted && (
               <span>
@@ -75,46 +76,33 @@ export default function HoldingPlansSection({
         </div>
 
         <div className="hp-toolbar">
-          <div className="hp-cycle-toggle" role="tablist" aria-label="Ciclo de cobrança da Holding">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={billingCycle === 'monthly'}
-              className={`hp-cycle-btn ${billingCycle === 'monthly' ? 'active' : ''}`}
-              onClick={() => onBillingCycleChange('monthly')}
-            >
-              Mensal
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={billingCycle === 'annual'}
-              className={`hp-cycle-btn ${billingCycle === 'annual' ? 'active' : ''}`}
-              onClick={() => onBillingCycleChange('annual')}
-            >
-              Anual (17% off)
-            </button>
-          </div>
+          <SegmentedControl
+            value={billingCycle}
+            onChange={onBillingCycleChange}
+            ariaLabel="Ciclo de cobrança da Holding"
+            options={[
+              { id: 'monthly', label: 'Mensal' },
+              { id: 'annual', label: 'Anual (17% off)' },
+            ]}
+          />
 
           {onBindMethod && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onBindMethod}
-            >
-              <CreditCard size={14} strokeWidth={1.75} />
-              {activeMethod?.method_type === 'credit_card'
-                ? `Cartão •••• ${activeMethod.card_last4 || '0000'}`
-                : activeMethod
-                  ? 'Pix Automático Ativo'
-                  : 'Conectar Pix ou Cartão'}
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onBindMethod}>
+              <CreditCard size={13} />
+              <span>
+                {activeMethod?.method_type === 'credit_card'
+                  ? `Cartão •••• ${activeMethod.card_last4 || '0000'}`
+                  : activeMethod
+                    ? 'Pix Automático ativo'
+                    : 'Conectar pagamento'}
+              </span>
             </button>
           )}
 
           {currentTier !== 'standard' && !subscription?.cancel_at_period_end && (
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-ghost btn-sm"
               disabled={submittingCancel}
               onClick={onCancelPlan}
             >
@@ -124,7 +112,7 @@ export default function HoldingPlansSection({
         </div>
       </div>
 
-      <div className="hp-plans-grid">
+      <div key={billingCycle} className="hp-plans-grid tab-panel-enter">
         {PLAN_ORDER.map((tierId) => {
           const plan = HOLDING_PLANS[tierId];
           const isCurrent = tierId === currentTier;
@@ -147,7 +135,7 @@ export default function HoldingPlansSection({
           if (isCurrent) ctaLabel = 'Plano atual';
           else if (targetIdx < currentIdx) ctaLabel = 'Agendar downgrade';
           else if (prorata.kind === 'immediate_prorata') {
-            ctaLabel = `Upgrade Pró-Rata (${formatBrl(prorata.amountDueNow)})`;
+            ctaLabel = `Upgrade (${formatBrl(prorata.amountDueNow)})`;
           }
 
           return (
@@ -158,13 +146,13 @@ export default function HoldingPlansSection({
                     <div className="hp-plan-name">{plan.name}</div>
                     <div className="hp-plan-tagline">{plan.tagline}</div>
                   </div>
-                  <span className={`badge ${isCurrent ? 'badge-blue' : 'badge-neutral'}`}>
+                  <span className={`badge ${isCurrent ? 'badge-blue' : 'badge-neutral badge-tag'}`}>
                     {isCurrent ? 'Ativo' : plan.badge}
                   </span>
                 </div>
 
                 <div className="hp-plan-price">
-                  <span className="hp-plan-value">{price === 0 ? 'Gratuito' : formatBrl(price)}</span>
+                  <span className="hp-plan-value tabular-nums">{price === 0 ? 'Gratuito' : formatBrl(price)}</span>
                   {price > 0 && (
                     <span className="hp-plan-period">
                       /{billingCycle === 'annual' ? 'ano' : 'mês'}
@@ -175,16 +163,17 @@ export default function HoldingPlansSection({
                     <span className="hp-plan-price-strike">{formatBrl(standardPrice)}</span>
                   )}
                 </div>
+
                 {isCurrent && customCardPrice !== null && subscription?.custom_price_label && (
                   <div style={{ marginTop: 6 }}>
-                    <span className="hp-custom-badge">{subscription.custom_price_label}</span>
+                    <span className="badge badge-green">{subscription.custom_price_label}</span>
                   </div>
                 )}
 
                 <ul className="hp-plan-features" style={{ marginTop: 14 }}>
                   {plan.features.map((feat) => (
                     <li key={feat} className="hp-plan-feature">
-                      <Check size={14} strokeWidth={1.75} />
+                      <Check size={13} />
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -204,11 +193,15 @@ export default function HoldingPlansSection({
         })}
       </div>
 
-      <div className="hp-addons-card">
-        <div className="hp-addons-title">Adicionais de Escala da Holding</div>
+      <div className="list-panel">
+        <div className="list-panel-header">
+          <h3 className="list-panel-title">Adicionais de escala da Holding</h3>
+        </div>
         <div className="hp-addons-grid">
           {Object.values(HOLDING_ADDONS).map((addon) => {
             const addonPrice = billingCycle === 'annual' ? addon.priceAnnual : addon.priceMonthly;
+            const isAlreadyActiveAdFree =
+              addon.id === 'ad_free_patient_app' && Boolean(subscription?.patient_app_ad_free);
             return (
               <div key={addon.id} className="hp-addon-item">
                 <div>
@@ -216,16 +209,17 @@ export default function HoldingPlansSection({
                   <div className="hp-addon-desc">{addon.description}</div>
                 </div>
                 <div className="hp-addon-footer">
-                  <span className="hp-addon-price">
+                  <span className="hp-addon-price tabular-nums">
                     {formatBrl(addonPrice)}/{billingCycle === 'annual' ? 'ano' : 'mês'}
                   </span>
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn btn-secondary btn-sm"
+                    disabled={isAlreadyActiveAdFree}
                     onClick={() => onSelectAddon(addon.id)}
                   >
-                    <Plus size={14} strokeWidth={1.75} />
-                    Contratar
+                    {!isAlreadyActiveAdFree && <Plus size={13} />}
+                    <span>{isAlreadyActiveAdFree ? 'Ativo na rede' : 'Contratar'}</span>
                   </button>
                 </div>
               </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, CreditCard, QrCode, X } from 'lucide-react';
+import { CreditCard, QrCode, X } from 'lucide-react';
 import { formatBrl } from '../../utils/businessSubscriptionHelpers';
 import './RecurringPaymentBanner.css';
 
@@ -42,15 +42,13 @@ export default function RecurringPaymentBanner({
     const stripText = stripForHolding
       ? holdingPendingAuthorization
         ? `${holdingPlanName}: autorização de recorrência pendente no Mercado Pago.`
-        : `${holdingPlanName} sem Pix Automático ou Cartão conectado para faturas recorrentes.`
-      : `${stripUnitsCount} ${stripUnitsCount === 1 ? 'unidade gerenciada está' : 'unidades gerenciadas estão'} sem Pix Automático ou Cartão conectado.`;
+        : `${holdingPlanName} sem Pix Automático ou Cartão conectado.`
+      : `${stripUnitsCount} ${stripUnitsCount === 1 ? 'unidade está' : 'unidades estão'} sem Pix Automático ou Cartão conectado.`;
 
     return (
       <div className="rpb-strip" role="status">
         <div className="rpb-strip-content">
-          <span className="rpb-icon-pill">
-            <AlertCircle size={14} strokeWidth={1.75} />
-          </span>
+          <span className="status-dot warning" aria-hidden="true" />
           <span>{stripText}</span>
           {stripForHolding && dueLabel && (
             <span className="rpb-meta">
@@ -62,11 +60,11 @@ export default function RecurringPaymentBanner({
         <div className="rpb-strip-actions">
           <button
             type="button"
-            className="rpb-strip-btn"
+            className="btn btn-primary btn-sm"
             onClick={() => (stripForHolding ? onConnectMethod?.('credit_card') : onViewUnits?.())}
           >
-            <CreditCard size={13} strokeWidth={1.75} />
-            <span>{stripForHolding ? 'Conectar Pix ou Cartão' : 'Revisar Unidades'}</span>
+            <CreditCard size={13} />
+            <span>{stripForHolding ? 'Conectar pagamento' : 'Revisar unidades'}</span>
           </button>
           {onDismiss && (
             <button
@@ -75,7 +73,7 @@ export default function RecurringPaymentBanner({
               onClick={onDismiss}
               aria-label="Ocultar aviso"
             >
-              <X size={14} strokeWidth={1.75} />
+              <X size={14} />
             </button>
           )}
         </div>
@@ -86,30 +84,28 @@ export default function RecurringPaymentBanner({
   return (
     <div className="rpb-notice" role="alert">
       <div className="rpb-notice-main">
-        <div className="rpb-notice-icon-wrap">
-          <AlertCircle size={16} strokeWidth={1.75} />
-        </div>
+        <span className="status-dot warning" style={{ marginTop: 6 }} aria-hidden="true" />
         <div className="rpb-notice-text">
           <div className="rpb-notice-title">
             {holdingNeedsRecurring
               ? holdingPendingAuthorization
                 ? 'Autorização de pagamento recorrente pendente'
-                : 'Nenhum Pix Automático ou Cartão conectado para faturas recorrentes'
-              : `${unitsCount} ${unitsCount === 1 ? 'unidade centralizada' : 'unidades centralizadas'} sem recorrência vinculada`}
+                : 'Nenhum meio recorrente conectado para renovação'
+              : `${unitsCount} ${unitsCount === 1 ? 'unidade centralizada' : 'unidades centralizadas'} sem recorrência`}
           </div>
           <p className="rpb-notice-desc">
             {holdingNeedsRecurring ? (
               <>
-                Seu plano <strong>{holdingPlanName}</strong> está sem cobrança automática vinculada
+                Seu plano <strong>{holdingPlanName}</strong> está sem cobrança automática
                 {dueLabel ? (
-                  <> — a próxima renovação em <strong>{dueLabel}</strong> ({formatBrl(holdingNextAmountBrl)}) exigirá quitação manual caso não conecte um meio recorrente.</>
+                  <> — próxima renovação em <strong>{dueLabel}</strong> ({formatBrl(holdingNextAmountBrl)}).</>
                 ) : (
-                  '. Conecte um Cartão de Crédito ou autorize o Pix Automático para evitar atraso na renovação.'
+                  '. Conecte Cartão ou Pix Automático para evitar atraso na renovação.'
                 )}
               </>
             ) : (
               <>
-                As seguintes unidades com pagamento pela Holding estão sem Pix Automático ou Cartão conectado:{' '}
+                Unidades sem pagamento recorrente vinculado:{' '}
                 <strong>{unitsMissingRecurring.map((u) => u.unitName).join(', ')}</strong>.
               </>
             )}
@@ -122,24 +118,24 @@ export default function RecurringPaymentBanner({
           <>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary btn-sm"
               onClick={() => onConnectMethod?.('pix_recurring_mp')}
             >
-              <QrCode size={14} strokeWidth={1.75} />
-              <span>Autorizar Pix Automático</span>
+              <QrCode size={13} />
+              <span>Pix Automático</span>
             </button>
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary btn-sm"
               onClick={() => onConnectMethod?.('credit_card')}
             >
-              <CreditCard size={14} strokeWidth={1.75} />
-              <span>Vincular Cartão</span>
+              <CreditCard size={13} />
+              <span>Vincular cartão</span>
             </button>
           </>
         ) : (
-          <button type="button" className="btn btn-secondary" onClick={onViewUnits}>
-            <span>Gerenciar Unidades</span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onViewUnits}>
+            Gerenciar unidades
           </button>
         )}
       </div>

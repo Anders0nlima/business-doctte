@@ -1,14 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CreditCard, Building2, Wallet, Receipt, Layers, AlertTriangle, RefreshCw } from 'lucide-react';
+import { CreditCard, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useBusinessAuth } from '../contexts/BusinessAuthContext';
 import { useBusinessSubscriptions } from '../hooks/useBusinessSubscriptions';
 import { businessSubscriptionService } from '../services/businessSubscriptionService';
 import { supabase } from '../lib/supabase';
 import { buildHoldingBindConfig } from '../utils/businessSubscriptionHelpers';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import PageHeader from '../components/common/PageHeader';
+import SegmentedControl from '../components/common/SegmentedControl';
+import PageSkeleton from '../components/common/PageSkeleton';
 import SubscriptionsKpiGrid from '../components/subscriptions/SubscriptionsKpiGrid';
 import HoldingPlansSection from '../components/subscriptions/HoldingPlansSection';
 import ConnectedUnitsSubscriptionsSection from '../components/subscriptions/ConnectedUnitsSubscriptionsSection';
@@ -20,10 +22,10 @@ import RecurringPaymentBanner from '../components/subscriptions/RecurringPayment
 import './SubscriptionsPage.css';
 
 const SUB_TABS = [
-  { id: 'units', label: 'Unidades da Rede', icon: Building2 },
-  { id: 'holding', label: 'Plano Holding & White-Label', icon: Layers },
-  { id: 'pool', label: 'Pool de Créditos Pix', icon: Wallet },
-  { id: 'invoices', label: 'Faturas & Pagamentos', icon: Receipt },
+  { id: 'units', label: 'Unidades da rede' },
+  { id: 'holding', label: 'Plano Holding & White-Label' },
+  { id: 'pool', label: 'Pool de créditos' },
+  { id: 'invoices', label: 'Faturas' },
 ];
 
 export default function SubscriptionsPage() {
@@ -82,7 +84,7 @@ export default function SubscriptionsPage() {
   }, [searchParams, setSearchParams, holdingBillingCycle, refresh, openBindHoldingModal]);
 
   if (loading && !bundle) {
-    return <LoadingSpinner message="Carregando Central de Assinaturas e Faturamento..." />;
+    return <PageSkeleton kpiCount={4} rowsCount={5} />;
   }
 
   const assets = bundle?.assets || [];
@@ -154,37 +156,36 @@ export default function SubscriptionsPage() {
   };
 
   return (
-    <div className="subhub-page">
-      <div className="subhub-header">
-        <div>
-          <h1 className="subhub-title">Central de Assinaturas & Faturamento</h1>
-          <p className="subhub-subtitle">
-            Gestão financeira unificada de {currentOrg?.name || 'sua Holding'}, planos White-Label e unidades conectadas.
-          </p>
-        </div>
-
-        <div className="subhub-header-actions">
-          <button type="button" className="btn btn-secondary" onClick={refresh} disabled={fetching}>
-            <RefreshCw size={14} strokeWidth={1.75} />
-            {fetching ? 'Sincronizando...' : 'Atualizar'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setCheckoutConfig({ kind: 'holding_pool' })}
-          >
-            <CreditCard size={14} strokeWidth={1.75} />
-            Recarregar Pool
-          </button>
-        </div>
-      </div>
+    <div className="page-stack">
+      <PageHeader
+        title="Assinaturas & Faturamento"
+        subtitle={`Gestão financeira de ${currentOrg?.name || 'sua Holding'}, planos e unidades conectadas`}
+        actions={
+          <div className="flex items-center gap-2 flex-wrap">
+            <button type="button" className="btn btn-secondary" onClick={refresh} disabled={fetching}>
+              <RefreshCw size={14} className={fetching ? 'animate-spin' : ''} />
+              <span>{fetching ? 'Sincronizando...' : 'Atualizar'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setCheckoutConfig({ kind: 'holding_pool' })}
+            >
+              <CreditCard size={14} />
+              <span>Recarregar Pool</span>
+            </button>
+          </div>
+        }
+      />
 
       {bundle?.schemaPendingMigration && (
-        <div className="subhub-migration-alert" role="alert">
-          <AlertTriangle size={16} strokeWidth={1.75} />
-          <span>
-            Estrutura SQL da Central de Assinaturas ainda não aplicada neste banco. Execute a migration pendente no Supabase para habilitar cobranças em lote e Pool Pix.
-          </span>
+        <div className="notice-strip" role="alert">
+          <div className="notice-strip-main">
+            <span className="status-dot warning" aria-hidden="true" />
+            <span>
+              Estrutura SQL da Central de Assinaturas ainda não aplicada neste banco. Execute a migration pendente no Supabase.
+            </span>
+          </div>
         </div>
       )}
 
@@ -201,23 +202,13 @@ export default function SubscriptionsPage() {
         onViewUnits={() => setActiveTab('units')}
       />
 
-      <div className="subhub-tabs" role="tablist" aria-label="Seções de assinaturas">
-        {SUB_TABS.map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              className={`subhub-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              <Icon size={15} strokeWidth={1.75} />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+      <div>
+        <SegmentedControl
+          options={SUB_TABS}
+          value={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Seções de assinaturas"
+        />
       </div>
 
       {activeTab === 'units' && (

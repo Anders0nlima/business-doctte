@@ -8,25 +8,26 @@ import {
   formatPercentage,
 } from '../utils/multiClinicHelpers';
 import MetricCard from '../components/common/MetricCard';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import PageHeader from '../components/common/PageHeader';
+import SegmentedControl from '../components/common/SegmentedControl';
+import SelectDropdown from '../components/common/SelectDropdown';
+import PageSkeleton from '../components/common/PageSkeleton';
 import DREStatementTable from '../components/financial/DREStatementTable';
 import DoctorCommissionsTable from '../components/financial/DoctorCommissionsTable';
-import { DollarSign, PieChart, TrendingDown, TrendingUp, Calendar } from 'lucide-react';
 import './FinancialDREPage.css';
 
 const PERIOD_OPTIONS = [
   { id: '30d', label: 'Últimos 30 dias' },
-  { id: 'month', label: 'Este Mês' },
+  { id: 'month', label: 'Este mês' },
   { id: '90d', label: 'Últimos 90 dias' },
-  { id: 'year', label: 'Ano Atual' },
-  { id: 'all', label: 'Todo o Histórico' },
+  { id: 'year', label: 'Ano atual' },
+  { id: 'all', label: 'Todo o histórico' },
 ];
 
 export default function FinancialDREPage() {
   const { selectedClinicIds } = useBusinessAuth();
   const { data, loading } = useMultiClinicData(selectedClinicIds);
 
-  // Persistência da aba selecionada
   const [activeTab, setActiveTab] = useState(() => {
     try {
       return localStorage.getItem('business_doctte_dre_active_tab') || 'dre';
@@ -44,7 +45,6 @@ export default function FinancialDREPage() {
     }
   }, []);
 
-  // Persistência do filtro de período
   const [selectedPeriod, setSelectedPeriod] = useState(() => {
     try {
       return localStorage.getItem('business_doctte_dre_period') || '30d';
@@ -87,7 +87,6 @@ export default function FinancialDREPage() {
     });
   }, [data.transactions, selectedPeriod]);
 
-  // Filtragem temporal dos agendamentos
   const filteredAppointments = useMemo(() => {
     if (!data.appointments || data.appointments.length === 0) return [];
     if (selectedPeriod === 'all') return data.appointments;
@@ -113,110 +112,92 @@ export default function FinancialDREPage() {
     });
   }, [data.appointments, selectedPeriod]);
 
-  const dre = useMemo(() => {
-    return calculateDRE(filteredTransactions);
-  }, [filteredTransactions]);
+  const dre = useMemo(() => calculateDRE(filteredTransactions), [filteredTransactions]);
 
-  const doctorCommissions = useMemo(() => {
-    return calculateUnifiedDoctorCommissions(filteredAppointments, data.professionals, filteredTransactions);
-  }, [filteredAppointments, data.professionals, filteredTransactions]);
+  const doctorCommissions = useMemo(
+    () => calculateUnifiedDoctorCommissions(filteredAppointments, data.professionals, filteredTransactions),
+    [filteredAppointments, data.professionals, filteredTransactions]
+  );
 
-  if (loading) return <LoadingSpinner message="Calculando DRE e conciliação de repasses..." />;
+  if (loading) return <PageSkeleton kpiCount={4} rowsCount={6} />;
 
   const isPositiveEbitda = dre.operatingResult >= 0;
 
   return (
-    <div className="financial-dre-page">
-      {/* Cabeçalho Executivo */}
-      <div className="financial-dre-header">
-        <div className="financial-dre-title-group">
-          <h1>DRE Multi-Unidade & Inteligência Financeira</h1>
-          <p>
-            Demonstrativo consolidado do resultado das clínicas conectadas e conciliação unificada de corpo médico
-          </p>
-        </div>
+    <div className="page-stack">
+      <PageHeader
+        title="DRE Multi-Clínica"
+        subtitle="Demonstrativo consolidado e conciliação de repasses médicos"
+        actions={
+          <div className="financial-dre-controls">
+            <SelectDropdown
+              className="financial-period-select"
+              value={selectedPeriod}
+              onChange={handleSelectPeriod}
+              ariaLabel="Período de apuração"
+              options={PERIOD_OPTIONS.map((opt) => ({
+                value: opt.id,
+                label: opt.label,
+              }))}
+            />
 
-        <div className="financial-dre-controls">
-          {/* Seletor de Período */}
-          <div className="financial-period-selector">
-            <Calendar style={{ width: 14, height: 14, color: 'var(--text-muted)', marginLeft: 4 }} strokeWidth={1.5} />
-            {PERIOD_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => handleSelectPeriod(opt.id)}
-                className={`financial-period-btn ${selectedPeriod === opt.id ? 'active' : ''}`}
-              >
-                {opt.label}
-              </button>
-            ))}
+            <SegmentedControl
+              value={activeTab}
+              onChange={handleSelectTab}
+              ariaLabel="Visão financeira"
+              options={[
+                { id: 'dre', label: 'DRE Gerencial' },
+                { id: 'commissions', label: 'Repasse Médico', count: doctorCommissions.length },
+              ]}
+            />
           </div>
+        }
+      />
 
-          {/* Abas DRE vs Repasses */}
-          <div className="financial-tabs-nav">
-            <button
-              type="button"
-              onClick={() => handleSelectTab('dre')}
-              className={`financial-tab-btn ${activeTab === 'dre' ? 'active' : ''}`}
-            >
-              DRE Gerencial
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectTab('commissions')}
-              className={`financial-tab-btn ${activeTab === 'commissions' ? 'active' : ''}`}
-            >
-              Repasse Médico ({doctorCommissions.length})
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Grid de KPIs Financeiros Executivos */}
       <div className="financial-kpi-grid">
         <MetricCard
-          title="Receita Bruta da Rede"
+          title="Receita bruta"
           value={formatCurrencyBRL(dre.grossRevenue)}
-          subvalue={`Deduções: ${formatCurrencyBRL(dre.deductions)}`}
-          badgeText={dre.grossRevenue > 0 ? 'Faturamento Total' : 'Sem movimentação'}
+          badgeText={dre.grossRevenue > 0 ? 'Consolidado' : 'Sem movimento'}
           badgeType="brand"
-          icon={DollarSign}
+          subvalue={`Deduções: ${formatCurrencyBRL(dre.deductions)}`}
         />
 
         <MetricCard
-          title="Receita Líquida"
+          title="Receita líquida"
           value={formatCurrencyBRL(dre.netRevenue)}
-          subvalue="Após taxas de meios de pgto e tributos"
           badgeText={formatPercentage(dre.grossRevenue > 0 ? (dre.netRevenue / dre.grossRevenue) * 100 : 0)}
           badgeType="brand"
-          icon={TrendingUp}
+          subvalue="Após taxas e tributos"
+          progress={dre.grossRevenue > 0 ? (dre.netRevenue / dre.grossRevenue) * 100 : undefined}
         />
 
         <MetricCard
-          title="Margem de Contribuição"
+          title="Margem de contribuição"
           value={formatCurrencyBRL(dre.contributionMargin)}
-          subvalue={`Custos Variáveis: ${formatCurrencyBRL(dre.variableCosts)}`}
           badgeText={formatPercentage(dre.contributionMarginPercentage)}
           badgeType="positive"
-          icon={PieChart}
+          subvalue={`Custos variáveis: ${formatCurrencyBRL(dre.variableCosts)}`}
+          progress={dre.grossRevenue > 0 ? Math.max(0, dre.contributionMarginPercentage) : undefined}
         />
 
         <MetricCard
-          title="Resultado Operacional (EBITDA)"
+          title="Resultado operacional (EBITDA)"
           value={formatCurrencyBRL(dre.operatingResult)}
-          subvalue={`Despesas Fixas: ${formatCurrencyBRL(dre.fixedExpenses)}`}
           badgeText={formatPercentage(dre.operatingMarginPercentage)}
           badgeType={isPositiveEbitda ? 'positive' : 'negative'}
-          icon={isPositiveEbitda ? TrendingUp : TrendingDown}
+          subvalue={`Despesas fixas: ${formatCurrencyBRL(dre.fixedExpenses)}`}
+          progress={dre.grossRevenue > 0 ? Math.max(0, dre.operatingMarginPercentage) : undefined}
         />
       </div>
 
-      {/* Painéis de Conteúdo */}
-      {activeTab === 'dre' ? (
-        <DREStatementTable dre={dre} />
-      ) : (
-        <DoctorCommissionsTable doctorCommissions={doctorCommissions} />
-      )}
+      <div key={activeTab} className="tab-panel-enter">
+        {activeTab === 'dre' ? (
+          <DREStatementTable dre={dre} />
+        ) : (
+          <DoctorCommissionsTable doctorCommissions={doctorCommissions} />
+        )}
+      </div>
     </div>
   );
 }

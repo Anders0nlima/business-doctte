@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useBusinessAuth } from '../../contexts/BusinessAuthContext';
 import { supabase } from '../../lib/supabase';
-import { X, Building2, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { formatShortCode, isValidConnectionPin } from '../../utils/multiClinicHelpers';
+import { useModalEscape } from '../../hooks/useModalEscape';
 import { toast } from 'sonner';
 
 export default function ConnectClinicModal({ isOpen, onClose }) {
@@ -14,6 +15,8 @@ export default function ConnectClinicModal({ isOpen, onClose }) {
   const [regionGroup, setRegionGroup] = useState('');
   const [loading, setLoading] = useState(false);
   const [ownedClinics, setOwnedClinics] = useState([]);
+
+  useModalEscape(isOpen, onClose);
 
   const linkedClinicIds = new Set(
     (connectedClinics || [])
@@ -58,6 +61,8 @@ export default function ConnectClinicModal({ isOpen, onClose }) {
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const availableOwnedClinics = ownedClinics.filter((c) => !linkedClinicIds.has(c.id));
 
   const handleIdentifierChange = (e) => {
     const val = e.target.value.trim();
@@ -110,79 +115,53 @@ export default function ConnectClinicModal({ isOpen, onClose }) {
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 520 }}>
-        {/* Modal Header */}
+    <div className="modal-overlay" onClick={onClose}>
+      <div
+        className="modal-box"
+        style={{ maxWidth: 520 }}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Conectar clínica por ID"
+      >
         <div className="modal-header">
-          <div className="flex items-center gap-2">
-            <Building2 style={{ width: 18, height: 18, color: 'var(--text-secondary)' }} strokeWidth={1.75} />
-            <h2>Conectar Ativo / Clínica por ID</h2>
+          <div>
+            <h2>Conectar clínica por ID</h2>
+            <p className="text-xs text-muted" style={{ marginTop: 2 }}>
+              Use o Doctte ID (DOC-XXXXXX) e o PIN gerado nas configurações da unidade.
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="modal-close"
+            aria-label="Fechar modal"
           >
-            <X style={{ width: 16, height: 16 }} />
+            <X size={16} />
           </button>
         </div>
 
-        {/* Modal Form */}
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
-            <div
-              style={{
-                backgroundColor: 'var(--bg-secondary)',
-                border: '1px solid var(--border-light)',
-                borderRadius: 'var(--radius-sm)',
-                padding: '12px 14px',
-                fontSize: '0.75rem',
-                color: 'var(--text-secondary)',
-                marginBottom: 16,
-              }}
-            >
-              <div className="font-semibold text-primary flex items-center gap-2" style={{ marginBottom: 4 }}>
-                <ShieldCheck style={{ width: 15, height: 15, color: 'var(--accent-primary)' }} />
-                Como funciona a conexão (Estilo Meta Business Suite):
-              </div>
-              <p>
-                Insira o <strong>Doctte ID</strong> da clínica (UUID ou código <code style={{ backgroundColor: 'white', padding: '1px 4px', border: '1px solid var(--border-light)', borderRadius: 4 }}>DOC-XXXXXX</code>) e o PIN de pareamento gerado nas configurações da unidade.
-              </p>
-            </div>
-
-            {ownedClinics.some((c) => !linkedClinicIds.has(c.id)) && (
-              <div
-                style={{
-                  backgroundColor: 'var(--info-bg)',
-                  border: '1px solid var(--info-border)',
-                  borderRadius: 'var(--radius-sm)',
-                  padding: 12,
-                  fontSize: '0.75rem',
-                  marginBottom: 16,
-                }}
-              >
-                <div className="font-semibold text-primary flex items-center gap-2" style={{ marginBottom: 8 }}>
-                  <CheckCircle2 style={{ width: 15, height: 15, color: 'var(--info)' }} />
-                  <span>Clínicas disponíveis que você administra no CRM:</span>
+            {availableOwnedClinics.length > 0 && (
+              <div style={{ marginBottom: 16, paddingBottom: 12, borderBottom: '1px solid var(--border-subtle)' }}>
+                <div className="text-xs font-semibold text-secondary" style={{ marginBottom: 8 }}>
+                  Clínicas administradas disponíveis
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 140, overflowY: 'auto' }}>
-                  {ownedClinics
-                    .filter((c) => !linkedClinicIds.has(c.id))
-                    .map((c) => (
+                <div style={{ maxHeight: 140, overflowY: 'auto' }}>
+                  {availableOwnedClinics.map((c, idx) => (
                     <div
                       key={c.id}
-                      className="flex items-center justify-between"
+                      className="flex items-center justify-between gap-2"
                       style={{
-                        backgroundColor: '#ffffff',
-                        padding: '6px 10px',
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1px solid var(--border-light)',
+                        padding: '8px 0',
+                        borderBottom: idx === availableOwnedClinics.length - 1 ? 'none' : '1px solid var(--border-subtle)',
                       }}
                     >
-                      <div className="truncate" style={{ marginRight: 8 }}>
-                        <span className="font-semibold text-primary">{c.name}</span>
-                        <span className="text-muted text-xs" style={{ marginLeft: 6, fontFamily: 'monospace' }}>
-                          [{c.short_code || c.id?.substring(0, 8)}]
+                      <div className="truncate min-w-0">
+                        <span className="font-medium text-primary text-xs">{c.name}</span>
+                        <span className="text-muted text-xs" style={{ marginLeft: 8, fontFamily: 'monospace' }}>
+                          {c.short_code || c.id?.substring(0, 8)}
                         </span>
                       </div>
                       <button
@@ -192,10 +171,9 @@ export default function ConnectClinicModal({ isOpen, onClose }) {
                           if (c.business_connection_pin) {
                             setPin(c.business_connection_pin);
                           }
-                          toast.info(`Clínica ${c.name} selecionada!`);
+                          toast.info(`Clínica ${c.name} selecionada.`);
                         }}
-                        className="btn btn-primary"
-                        style={{ padding: '3px 8px', fontSize: '0.6875rem' }}
+                        className="btn btn-secondary btn-sm"
                       >
                         Selecionar
                       </button>
@@ -206,38 +184,32 @@ export default function ConnectClinicModal({ isOpen, onClose }) {
             )}
 
             <div className="form-group">
-              <label>Doctte ID da Clínica *</label>
+              <label>Doctte ID da clínica *</label>
               <input
                 type="text"
                 required
-                placeholder="Ex: DOC-A1B2C3 ou 40fe2c34-..."
+                placeholder="Ex: DOC-A1B2C3 ou UUID"
                 value={identifier}
                 onChange={handleIdentifierChange}
                 style={{ fontFamily: 'monospace' }}
               />
-              <span className="text-muted" style={{ fontSize: '0.6875rem', marginTop: 2 }}>
-                Encontrado em <em>Configurações &gt; Código de Integração</em> no CRM da clínica.
-              </span>
             </div>
 
             <div className="form-group">
-              <label>PIN de Pareamento da Clínica (6 dígitos)</label>
+              <label>PIN de pareamento (6 dígitos)</label>
               <input
                 type="password"
                 maxLength={6}
-                placeholder="Ex: 849201"
+                placeholder="Opcional se você for administrador no CRM"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
                 style={{ fontFamily: 'monospace', letterSpacing: '0.1em' }}
               />
-              <span className="text-muted" style={{ fontSize: '0.6875rem', marginTop: 2 }}>
-                Opcional se você já for o dono/administrador dessa clínica no CRM Doctte.
-              </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="form-group">
-                <label>Apelido da Unidade na Rede</label>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Apelido na rede</label>
                 <input
                   type="text"
                   placeholder="Ex: Unidade Jardins"
@@ -246,8 +218,8 @@ export default function ConnectClinicModal({ isOpen, onClose }) {
                 />
               </div>
 
-              <div className="form-group">
-                <label>Agrupador Regional</label>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Agrupador regional</label>
                 <input
                   type="text"
                   placeholder="Ex: São Paulo / Sul"
@@ -258,21 +230,12 @@ export default function ConnectClinicModal({ isOpen, onClose }) {
             </div>
           </div>
 
-          {/* Modal Footer */}
           <div className="modal-footer">
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn btn-secondary"
-            >
+            <button type="button" onClick={onClose} className="btn btn-secondary">
               Cancelar
             </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn btn-primary"
-            >
-              {loading ? 'Validando Vínculo...' : 'Conectar Ativo'}
+            <button type="submit" disabled={loading} className="btn btn-primary">
+              {loading ? 'Validando...' : 'Conectar clínica'}
             </button>
           </div>
         </form>

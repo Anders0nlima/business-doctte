@@ -1,20 +1,13 @@
 import React, { useState, useMemo } from 'react';
-import {
-  Stethoscope,
-  Video,
-  Building2,
-  CheckCircle2,
-  PauseCircle,
-  PowerOff,
-} from 'lucide-react';
+import DataPanel from '../common/DataPanel';
 import './NetworkDoctorsPoolGrid.css';
 
-const STATUS_LABELS = {
-  available: 'Disponível',
-  in_virtual_call: 'Em Teleconsulta',
-  in_local_service: 'Atendimento Local',
-  paused: 'Plantão Pausado',
-  offline: 'Offline',
+const STATUS_META = {
+  available: { label: 'Disponível', badgeCls: 'badge-green' },
+  in_virtual_call: { label: 'Em teleconsulta', badgeCls: 'badge-blue' },
+  in_local_service: { label: 'Atendimento local', badgeCls: 'badge-amber' },
+  paused: { label: 'Pausado', badgeCls: 'badge-amber' },
+  offline: { label: 'Offline', badgeCls: 'badge-neutral' },
 };
 
 function getInitials(name) {
@@ -26,6 +19,7 @@ function getInitials(name) {
 
 export default function NetworkDoctorsPoolGrid({ doctors = [], getClinicName }) {
   const [activeFilter, setActiveFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
 
   const counts = useMemo(() => {
     const available = doctors.filter((d) => d.live_status === 'available').length;
@@ -37,89 +31,67 @@ export default function NetworkDoctorsPoolGrid({ doctors = [], getClinicName }) 
     return { available, inService, paused, offline, all: doctors.length };
   }, [doctors]);
 
+  const filterOptions = useMemo(() => {
+    const opts = [
+      { id: 'all', label: 'Todos', count: counts.all },
+      { id: 'available', label: 'Disponíveis', count: counts.available },
+    ];
+    if (counts.inService > 0) {
+      opts.push({ id: 'in_service', label: 'Em atendimento', count: counts.inService });
+    }
+    if (counts.paused > 0) {
+      opts.push({ id: 'paused', label: 'Pausados', count: counts.paused });
+    }
+    opts.push({ id: 'offline', label: 'Offline', count: counts.offline });
+    return opts;
+  }, [counts]);
+
   const filteredDoctors = useMemo(() => {
-    if (activeFilter === 'available') {
-      return doctors.filter((d) => d.live_status === 'available');
-    }
-    if (activeFilter === 'in_service') {
-      return doctors.filter(
-        (d) => d.live_status === 'in_virtual_call' || d.live_status === 'in_local_service'
+    const q = searchTerm.trim().toLowerCase();
+    return doctors.filter((d) => {
+      if (activeFilter === 'available' && d.live_status !== 'available') return false;
+      if (
+        activeFilter === 'in_service' &&
+        d.live_status !== 'in_virtual_call' &&
+        d.live_status !== 'in_local_service'
+      ) {
+        return false;
+      }
+      if (activeFilter === 'paused' && d.live_status !== 'paused') return false;
+      if (activeFilter === 'offline' && d.live_status !== 'offline') return false;
+
+      if (!q) return true;
+      return (
+        String(d.name || '').toLowerCase().includes(q) ||
+        String(d.specialty || '').toLowerCase().includes(q) ||
+        String(d.home_clinic_name || '').toLowerCase().includes(q)
       );
-    }
-    if (activeFilter === 'paused') {
-      return doctors.filter((d) => d.live_status === 'paused');
-    }
-    if (activeFilter === 'offline') {
-      return doctors.filter((d) => d.live_status === 'offline');
-    }
-    return doctors;
-  }, [doctors, activeFilter]);
+    });
+  }, [doctors, activeFilter, searchTerm]);
 
   return (
-    <div className="network-doctors-section">
-      <div className="network-doctors-header">
-        <div>
-          <div className="network-doctors-title">
-            <Stethoscope style={{ width: 16, height: 16, color: 'var(--accent-primary)' }} strokeWidth={1.5} />
-            <span>Corpo Clínico Conectado ({doctors.length})</span>
+    <DataPanel
+      title="Corpo clínico conectado"
+      count={filteredDoctors.length}
+      subtitle="Presença em tempo real e produção virtual do dia"
+      filterOptions={filterOptions}
+      activeFilter={activeFilter}
+      onFilterChange={setActiveFilter}
+      filterAriaLabel="Filtrar médicos por disponibilidade"
+      searchValue={searchTerm}
+      onSearchChange={setSearchTerm}
+      searchPlaceholder="Buscar médico ou especialidade..."
+    >
+      <div key={activeFilter} className="tab-panel-enter">
+        {filteredDoctors.length === 0 ? (
+          <div className="network-doctors-empty">
+            Nenhum profissional encontrado para o filtro selecionado.
           </div>
-          <p className="network-doctors-subtitle">
-            Disponibilidade em tempo real baseada em atividade recente no sistema e controle de plantão
-          </p>
-        </div>
-
-        {/* Filtros Rápidos por Status de Presença */}
-        <div className="doctor-filter-tabs">
-          <button
-            type="button"
-            className={`doctor-filter-pill ${activeFilter === 'all' ? 'active' : ''}`}
-            onClick={() => setActiveFilter('all')}
-          >
-            Todos ({counts.all})
-          </button>
-          <button
-            type="button"
-            className={`doctor-filter-pill ${activeFilter === 'available' ? 'active' : ''}`}
-            onClick={() => setActiveFilter('available')}
-          >
-            Disponíveis ({counts.available})
-          </button>
-          {counts.inService > 0 && (
-            <button
-              type="button"
-              className={`doctor-filter-pill ${activeFilter === 'in_service' ? 'active' : ''}`}
-              onClick={() => setActiveFilter('in_service')}
-            >
-              Em Atendimento ({counts.inService})
-            </button>
-          )}
-          {counts.paused > 0 && (
-            <button
-              type="button"
-              className={`doctor-filter-pill ${activeFilter === 'paused' ? 'active' : ''}`}
-              onClick={() => setActiveFilter('paused')}
-            >
-              Pausados ({counts.paused})
-            </button>
-          )}
-          <button
-            type="button"
-            className={`doctor-filter-pill ${activeFilter === 'offline' ? 'active' : ''}`}
-            onClick={() => setActiveFilter('offline')}
-          >
-            Offline ({counts.offline})
-          </button>
-        </div>
-      </div>
-
-      {filteredDoctors.length === 0 ? (
-        <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
-          Nenhum médico encontrado com o filtro selecionado.
-        </div>
-      ) : (
-        <div className="network-doctors-grid">
+        ) : (
+          <div className="network-doctors-list">
           {filteredDoctors.map((doc) => {
             const st = doc.live_status || 'offline';
+            const meta = STATUS_META[st] || STATUS_META.offline;
             const activeClinicLabel = doc.active_patient_clinic_id
               ? getClinicName(doc.active_patient_clinic_id)
               : null;
@@ -128,70 +100,52 @@ export default function NetworkDoctorsPoolGrid({ doctors = [], getClinicName }) 
             return (
               <div
                 key={doc.professional_id || doc.user_id || doc.name}
-                className={`network-doctor-card status-${st}`}
+                className={`network-doctor-row ${st === 'offline' ? 'is-offline' : ''}`}
               >
-                <div className="doctor-card-top">
-                  <div className="doctor-avatar">
-                    {initials}
+                <div className="doctor-row-main">
+                  <div className={`doctor-avatar avatar-${st}`}>
+                    <span>{initials}</span>
+                    {st !== 'offline' && (
+                      <span className={`doctor-avatar-dot dot-${st}`} aria-hidden="true" />
+                    )}
                   </div>
                   <div className="doctor-info-wrap">
-                    <div className="doctor-name">{doc.name}</div>
-                    <div className="doctor-meta">
+                    <div className="doctor-name truncate">{doc.name}</div>
+                    <div className="doctor-meta truncate">
                       {doc.specialty || 'Clínica Geral'}
                       {doc.crm ? ` · CRM ${doc.crm}` : ''}
                     </div>
                   </div>
-                  <span className={`doctor-status-pill ${st}`}>
-                    <span className="status-dot-sm" />
-                    <span>{STATUS_LABELS[st] || 'Offline'}</span>
-                  </span>
+                  <span className={`badge ${meta.badgeCls}`}>{meta.label}</span>
                 </div>
 
-                <div className="doctor-current-status-banner">
+                <div className="doctor-row-context">
                   {doc.active_patient_name ? (
-                    <>
-                      <div className="font-semibold text-primary">
-                        Atendendo: {doc.active_patient_name}
-                      </div>
-                      {activeClinicLabel && (
-                        <div className="text-muted" style={{ fontSize: '0.6875rem' }}>
-                          Origem: {activeClinicLabel}
-                        </div>
-                      )}
-                    </>
+                    <span>
+                      Atendendo <strong>{doc.active_patient_name}</strong>
+                      {activeClinicLabel ? ` (${activeClinicLabel})` : ''}
+                    </span>
                   ) : st === 'available' ? (
-                    <div className="flex items-center gap-1 text-muted" style={{ fontSize: '0.75rem' }}>
-                      <CheckCircle2 style={{ width: 13, height: 13, color: 'var(--success)' }} strokeWidth={1.5} />
-                      <span>Livre para novos atendimentos da rede</span>
-                    </div>
+                    <span>Livre para novos atendimentos</span>
                   ) : st === 'paused' ? (
-                    <div className="flex items-center gap-1 text-muted" style={{ fontSize: '0.75rem' }}>
-                      <PauseCircle style={{ width: 13, height: 13, color: 'var(--warning)' }} strokeWidth={1.5} />
-                      <span>Plantão pausado no consultório</span>
-                    </div>
+                    <span>Plantão pausado no consultório</span>
                   ) : (
-                    <div className="flex items-center gap-1 text-muted" style={{ fontSize: '0.75rem' }}>
-                      <PowerOff style={{ width: 13, height: 13, color: 'var(--text-muted)' }} strokeWidth={1.5} />
-                      <span>Desconectado do sistema</span>
-                    </div>
+                    <span>Desconectado do sistema</span>
                   )}
                 </div>
 
-                <div className="doctor-card-footer">
-                  <span className="doctor-footer-item">
-                    <Building2 style={{ width: 13, height: 13, color: 'var(--text-muted)' }} strokeWidth={1.5} />
-                    <span>{doc.home_clinic_name || 'Remoto'}</span>
-                  </span>
-                  <span className="doctor-footer-item font-medium text-secondary">
-                    <Video style={{ width: 13, height: 13, color: 'var(--accent-primary)' }} strokeWidth={1.5} />
-                    <span>{doc.virtual_done_today || 0} teleconsultas hoje</span>
+                <div className="doctor-row-footer">
+                  <span>{doc.home_clinic_name || 'Remoto'}</span>
+                  <span className="tabular-nums">
+                    {doc.virtual_done_today || 0} teleconsultas hoje
                   </span>
                 </div>
               </div>
             );
           })}
         </div>
-      )}
-    </div>
+        )}
+      </div>
+    </DataPanel>
   );
 }

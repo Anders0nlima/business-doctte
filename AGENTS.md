@@ -9,15 +9,15 @@ O **Business Doctte** segue os mesmos padrões de qualidade, sobriedade e excel�
 ## 🎨 1. Diretrizes de Design Visual & CSS Puro (UI/UX)
 Consulte o guia completo em [.agents/rules/business-design-system.md](file:///.agents/rules/business-design-system.md).
 
-* **Padrão CSS Puro com Tokens em `:root`:** Proibido o uso de Tailwind CSS ou classes utilitárias no JSX. Utilize arquivos `.css` dedicados por componente/página com variáveis semânticas (`var(--accent-primary)`, `var(--bg-secondary)`, etc.).
-* **SEM Blur:** Proibido o uso de `backdrop-filter: blur(...)` ou fundos translúcidos (glassmorphism). Use superfícies sólidas e opacas (`#ffffff` ou `#f8fafc`).
-* **SEM Gradientes:** Proibido gradientes chamativos. O design é estritamente **FLAT**, corporativo, sóbrio e limpo.
-* **SEM Cores Neon:** Proibido o uso de cores fluorescentes ou estridentes. Use a paleta **Slate Corporativo** e cores semânticas elegantes (Emerald 600, Warm Amber 600/700, Rose 600, Sapphire Blue 600).
-* **SEM Emojis na Interface:** Proibido utilizar emojis em botões, modais, cabeçalhos, tabelas ou badges. Utilize ícones vetoriais sutis do **Lucide React**.
-* **SEM Excesso de Ícones:** Ícones devem ser estritamente funcionais ou de âncora de categoria. Nunca adicione ícones decorativos redundantes na frente de palavras que já são autoexplicativas. Mantenha dimensões de 14px a 18px com traço fino (`strokeWidth={1.5}` ou `strokeWidth={1.75}`).
-* **SEM Excesso de Textos (Microcopy Executivo Enxuto):** Evite textos prolixos ou parágrafos longos. Priorize alta densidade de informação com labels concisos e KPIs diretos.
-* **SEM Preto Puro:** Nunca use `#000000` ou preto absoluto. Use `#0f172a` (Slate 900) para títulos e `#334155` (Slate 700) para corpo.
-* **Escala Tipográfica Oficial:** Siga rigorosamente os tokens de tamanho e peso de fonte definidos no Design System.
+* **Padrão CSS Puro com Tokens em `:root`:** Proibido o uso de Tailwind CSS ou classes utilitárias externas no JSX. Utilize `src/index.css` e arquivos `.css` dedicados por componente/página com variáveis semânticas (`var(--accent-primary)`, `var(--bg-secondary)`, etc.).
+* **SEM Blur e SEM Gradientes:** Proibido `backdrop-filter: blur(...)`, glassmorphism ou gradientes. Use superfícies flat e 100% opacas (`#ffffff` ou `#f8fafc`).
+* **SEM Bordas Coloridas e SEM Cores Pastéis:** Proibido filetes coloridos laterais/superiores em cards, banners ou tabelas e proibido preenchimentos pastéis decorativos (exceção apenas para leitura didática de séries em gráficos). Badges usam superfície neutra com ponto indicador semântico (`6px`).
+* **SEM Cards dentro de Cards:** Máximo de 1 nível de container elevado por bloco. Subgrupos internos usam divisores horizontais finos (`border-bottom: 1px solid var(--border-subtle)`).
+* **SEM Emojis e SEM Excesso de Ícones:** Proibido emojis na interface. Ícones (`Lucide React`, `14px–16px`, `strokeWidth={1.6}`) ficam restritos à navegação lateral, botões de ação e busca — nunca em `MetricCard`, títulos de seção, abas ou badges.
+* **SEM Excesso de Textos (Microcopy Executivo Enxuto):** Títulos em Sentence case, subtítulos em no máximo 1 linha curta e `MetricCard` com no máximo 3 informações.
+* **Campos, Listas e Micro-Animações Padronizados:** Siga o catálogo oficial de campos (`36px`), `DataPanel` / `SegmentedControl` e micro-animações (`prefers-reduced-motion`) definido em [business-design-system.md](file:///.agents/rules/business-design-system.md).
+* **SEM Preto Puro:** Nunca use `#000000` ou preto absoluto. Use `#0f172a` (Slate 900) para títulos e `#475569` / `#64748b` para corpo e rótulos.
+* **Escala Tipográfica Oficial:** Siga rigorosamente os tokens de tamanho e peso de fonte (`Plus Jakarta Sans` 400–700 + `tabular-nums`) definidos no Design System.
 
 ---
 
@@ -61,4 +61,9 @@ Consulte o guia completo em [.agents/rules/supabase-database-rules.md](file:///.
 ## 🔒 5. Segurança, LGPD e Dados Sensíveis
 * **NUNCA commitar arquivos `.env` ou segredos:** Chaves de serviço do Supabase ou credenciais corporativas nunca devem ir para o repositório.
 * **Mascaramento e Anonimização:** Ao consolidar dados de clínicas, respeitar a privacidade dos pacientes das pontas operacionais.
+
+---
+
+## 🔗 6. Contexto Compartilhado — Integração Cotapubli × Doctte
+* Ao trabalhar em qualquer funcionalidade ligada à monetização de mídia, anúncios em TVs ou App do Paciente, leia primeiro [INTEGRACAO_COTAPUBLI_DOCTTE.md](file:///C:/Users/lucas/OneDrive/Documentos/GitHub/business-doctte/docs/INTEGRACAO_COTAPUBLI_DOCTTE.md) (contrato único compartilhado entre `Cotapubli`, `business-doctte`, `CRM_M-dido_TCCINE` e `Doctte_App_user`).
 

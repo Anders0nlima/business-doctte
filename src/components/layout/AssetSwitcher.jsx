@@ -39,25 +39,22 @@ export default function AssetSwitcher({ onOpenConnectModal }) {
 
   return (
     <div className="asset-switcher-container">
-      {/* 1. Seletor de Portfólio Empresarial */}
       <div className="relative" ref={orgRef}>
         <button
           type="button"
-          onClick={() => setOrgDropdownOpen(!orgDropdownOpen)}
+          onClick={() => setOrgDropdownOpen((prev) => !prev)}
           className="asset-dropdown-btn"
         >
-          <Building2 style={{ width: 14, height: 14, color: 'var(--text-secondary)' }} strokeWidth={1.5} />
+          <Building2 size={14} color="var(--text-muted)" />
           <span className="truncate" style={{ maxWidth: 150 }}>
             {currentOrg?.name || 'Selecione Negócio'}
           </span>
-          <ChevronDown style={{ width: 14, height: 14, color: 'var(--text-muted)' }} />
+          <ChevronDown size={14} color="var(--text-muted)" />
         </button>
 
         {orgDropdownOpen && (
-          <div className="asset-dropdown-menu" style={{ width: 256 }}>
-            <div className="asset-dropdown-header">
-              Portfólios Empresariais
-            </div>
+          <div className="asset-dropdown-menu dropdown-enter" style={{ width: 256 }}>
+            <div className="asset-dropdown-header">Portfólios</div>
             {organizations.map((org) => (
               <button
                 key={org.id}
@@ -68,12 +65,12 @@ export default function AssetSwitcher({ onOpenConnectModal }) {
                 }}
                 className="asset-dropdown-item"
               >
-                <div>
-                  <div className="font-medium text-primary">{org.name}</div>
-                  <div className="text-xs text-muted">{org.primary_niche || 'Rede de Saúde'}</div>
+                <div className="min-w-0">
+                  <div className="font-medium text-primary truncate">{org.name}</div>
+                  <div className="text-xs text-muted truncate">{org.primary_niche || 'Rede de Saúde'}</div>
                 </div>
                 {currentOrg?.id === org.id && (
-                  <Check style={{ width: 16, height: 16, color: 'var(--accent-primary)' }} strokeWidth={2} />
+                  <Check size={15} color="var(--accent-primary)" />
                 )}
               </button>
             ))}
@@ -82,40 +79,40 @@ export default function AssetSwitcher({ onOpenConnectModal }) {
                 to="/onboarding"
                 onClick={() => setOrgDropdownOpen(false)}
                 className="asset-dropdown-item font-medium text-accent"
+                style={{ justifyContent: 'flex-start', gap: 6 }}
               >
-                <Plus style={{ width: 14, height: 14, marginRight: 6 }} />
-                Criar Novo Portfólio
+                <Plus size={14} />
+                <span>Criar Novo Portfólio</span>
               </Link>
             </div>
           </div>
         )}
       </div>
 
-      {/* 2. Seletor de Escopo de Clínicas (Ativos Conectados) */}
       <div className="relative" ref={clinicRef}>
         <button
           type="button"
-          onClick={() => setClinicDropdownOpen(!clinicDropdownOpen)}
+          onClick={() => setClinicDropdownOpen((prev) => !prev)}
           className="asset-dropdown-btn"
         >
-          <Layers style={{ width: 14, height: 14, color: 'var(--text-muted)' }} strokeWidth={1.5} />
+          <Layers size={14} color="var(--text-muted)" />
           <span>
             {allClinicsSelected
               ? `Todas as Clínicas (${activeClinics.length})`
               : `${selectedClinicIds.length} de ${activeClinics.length} Clínicas`}
           </span>
-          <ChevronDown style={{ width: 14, height: 14, color: 'var(--text-muted)' }} />
+          <ChevronDown size={14} color="var(--text-muted)" />
         </button>
 
         {clinicDropdownOpen && (
-          <div className="asset-dropdown-menu" style={{ width: 288 }}>
+          <div className="asset-dropdown-menu dropdown-enter" style={{ width: 288 }}>
             <div className="asset-dropdown-header">
-              <span>Ativos Vinculados</span>
+              <span>Unidades vinculadas</span>
               <button
                 type="button"
                 onClick={selectAllClinics}
                 className="text-accent"
-                style={{ fontSize: '0.6875rem', fontWeight: 600, textTransform: 'capitalize' }}
+                style={{ fontSize: '0.72rem', fontWeight: 600 }}
               >
                 Todas ({activeClinics.length})
               </button>
@@ -133,27 +130,18 @@ export default function AssetSwitcher({ onOpenConnectModal }) {
                   return (
                     <label
                       key={asset.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 10,
-                        padding: '6px 12px',
-                        cursor: 'pointer',
-                        fontSize: '0.8125rem',
-                      }}
-                      className="asset-dropdown-item"
+                      className="asset-dropdown-item asset-dropdown-check"
                     >
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleClinicSelection(asset.clinic_id)}
-                        style={{ cursor: 'pointer' }}
                       />
                       <div className="truncate flex-1">
                         <span className="font-medium text-primary">{name}</span>
                         {asset.region_group && (
                           <span className="text-muted text-xs" style={{ marginLeft: 4 }}>
-                            • {asset.region_group}
+                            · {asset.region_group}
                           </span>
                         )}
                       </div>
@@ -172,9 +160,10 @@ export default function AssetSwitcher({ onOpenConnectModal }) {
                     onOpenConnectModal();
                   }}
                   className="asset-dropdown-item font-medium text-accent"
+                  style={{ justifyContent: 'flex-start', gap: 6 }}
                 >
-                  <Plus style={{ width: 14, height: 14, marginRight: 6 }} />
-                  + Conectar Clínica por ID
+                  <Plus size={14} />
+                  <span>Conectar Clínica por ID</span>
                 </button>
               </div>
             )}

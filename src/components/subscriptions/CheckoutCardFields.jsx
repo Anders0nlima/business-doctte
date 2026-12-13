@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatCardExpiry, formatCardNumber } from '../../utils/mercadoPagoCardHelpers';
+import SelectDropdown from '../common/SelectDropdown';
 
 export default function CheckoutCardFields({
   cardNumber,
@@ -62,15 +63,20 @@ export default function CheckoutCardFields({
         </label>
         <label className="bcm-field">
           <span className="bcm-label">Parcelas</span>
-          <select
-            className="input-premium"
-            value={installments}
-            onChange={(e) => onChangeInstallments(e.target.value)}
-          >
-            <option value={1}>1x (Recorrente / À vista)</option>
-            {allowInstallments && <option value={2}>2x sem juros</option>}
-            {allowInstallments && <option value={3}>3x sem juros</option>}
-          </select>
+          <SelectDropdown
+            value={String(installments)}
+            onChange={(val) => onChangeInstallments(String(val))}
+            ariaLabel="Parcelas"
+            options={[
+              { value: '1', label: '1x (Recorrente / À vista)' },
+              ...(allowInstallments
+                ? [
+                    { value: '2', label: '2x sem juros' },
+                    { value: '3', label: '3x sem juros' },
+                  ]
+                : []),
+            ]}
+          />
         </label>
       </div>
     </>

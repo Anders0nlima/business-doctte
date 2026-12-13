@@ -12,11 +12,14 @@
   flex-wrap: wrap;
 }
 
-.wl-domain-card {
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  padding: 16px;
+.wl-domains-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.wl-domain-item {
+  padding: 16px 0;
+  border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -48,16 +51,19 @@
 
 .wl-dns-table th,
 .wl-dns-table td {
-  padding: 8px 10px;
+  padding: 8px 12px;
   font-size: var(--font-size-xs);
   text-align: left;
   border-bottom: 1px solid var(--border-subtle);
 }
 
+.wl-dns-table tr:last-child td {
+  border-bottom: none;
+}
+
 .wl-dns-table th {
   color: var(--text-muted);
-  text-transform: uppercase;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .wl-dns-code {
@@ -67,18 +73,13 @@
   word-break: break-all;
 }
 
-.wl-dns-diag {
-  font-size: var(--font-size-xs);
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--warning-bg);
-  border: 1px solid var(--warning-border);
-  color: var(--text-secondary);
-}
-
+.wl-dns-diag,
 .wl-dns-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: var(--font-size-xs);
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   background: var(--bg-secondary);
   border: 1px solid var(--border-light);
@@ -86,10 +87,8 @@
 }
 
 .wl-domains-empty {
-  border: 1px dashed var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--bg-secondary);
-  padding: 28px 20px;
+  border-top: 1px solid var(--border-subtle);
+  padding: 28px 16px;
   text-align: center;
   display: flex;
   flex-direction: column;

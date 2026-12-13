@@ -1,7 +1,12 @@
 .wl-section {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+}
+
+.wl-section-divider {
+  height: 1px;
+  background: var(--border-subtle);
 }
 
 .wl-form-grid {
@@ -13,22 +18,13 @@
 .wl-upload-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
-.wl-upload-box {
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--bg-secondary);
-  padding: 14px;
+.wl-upload-slot {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.wl-upload-box-dark {
-  background: #0f172a;
-  border-color: #1e293b;
 }
 
 .wl-upload-header {
@@ -40,21 +36,15 @@
 
 .wl-upload-title {
   font-size: var(--font-size-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
-.wl-upload-box-dark .wl-upload-title {
-  color: #e2e8f0;
-}
-
 .wl-upload-preview {
-  height: 64px;
+  height: 68px;
   border-radius: var(--radius-sm);
   border: 1px dashed var(--border-light);
-  background: var(--bg-primary);
+  background: var(--bg-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -62,8 +52,8 @@
   overflow: hidden;
 }
 
-.wl-upload-box-dark .wl-upload-preview {
-  background: #1e293b;
+.wl-upload-preview-dark {
+  background: #0f172a;
   border-color: #334155;
 }
 
@@ -76,19 +66,10 @@
 .wl-upload-placeholder {
   font-size: var(--font-size-xs);
   color: var(--text-muted);
+  text-align: center;
 }
 
-.wl-upload-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.wl-bundle-card {
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  padding: 16px;
+.wl-bundle-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -99,7 +80,7 @@
 .wl-bundle-thumbs {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .wl-bundle-thumb {

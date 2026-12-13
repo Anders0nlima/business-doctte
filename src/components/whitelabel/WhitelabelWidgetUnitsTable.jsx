@@ -1,16 +1,12 @@
 import React from 'react';
-import { Code2 } from 'lucide-react';
 
 export default function WhitelabelWidgetUnitsTable({
   readinessSummary = [],
   onSelectUnit,
 }) {
   return (
-    <div className="wl-widget-card">
-      <div className="flex items-center gap-2">
-        <Code2 style={{ width: 15, height: 15, color: 'var(--text-secondary)' }} strokeWidth={1.75} />
-        <span className="text-sm font-semibold text-primary">Disponibilidade por Unidade</span>
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <span className="text-sm font-semibold text-primary">Disponibilidade por unidade</span>
 
       <div style={{ overflowX: 'auto' }}>
         <table className="data-table">
@@ -18,15 +14,15 @@ export default function WhitelabelWidgetUnitsTable({
             <tr>
               <th>Unidade</th>
               <th>Slug no CRM</th>
-              <th>Status do Widget</th>
-              <th style={{ width: 120 }}>Ação</th>
+              <th>Status</th>
+              <th style={{ width: 110, textAlign: 'right' }}>Ação</th>
             </tr>
           </thead>
           <tbody>
             {readinessSummary.length === 0 ? (
               <tr>
                 <td colSpan={4} className="text-muted" style={{ textAlign: 'center', padding: 16 }}>
-                  Nenhuma clínica ativa conectada ao portfólio.
+                  Nenhuma clínica ativa conectada.
                 </td>
               </tr>
             ) : (
@@ -41,11 +37,10 @@ export default function WhitelabelWidgetUnitsTable({
                   <td>
                     <span className={`badge ${readiness.badgeClass}`}>{readiness.label}</span>
                   </td>
-                  <td>
+                  <td style={{ textAlign: 'right' }}>
                     <button
                       type="button"
-                      className="btn btn-ghost"
-                      style={{ padding: '4px 8px', fontSize: '0.75rem' }}
+                      className="btn btn-secondary btn-sm"
                       disabled={!readiness.ready}
                       onClick={() => onSelectUnit?.(asset.clinic_id)}
                     >

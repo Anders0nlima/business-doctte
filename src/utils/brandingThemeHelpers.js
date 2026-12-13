@@ -339,6 +339,29 @@ export function validateCustomHostname(rawHost) {
   return { valid: true, hostname, error: null };
 }
 
+const VERCEL_DNS_IP_PREFIXES = Object.freeze(['76.76.21.', '64.29.17.', '216.198.79.', '66.33.60.']);
+
+/**
+ * Valida se o valor de um CNAME aponta para a infraestrutura DNS da Vercel
+ * (legado cname.vercel-dns.com ou alvos específicos por projeto *.vercel-dns-XXX.com).
+ */
+export function isAcceptedVercelCname(rawCname, expectedCname = 'cname.vercel-dns.com') {
+  const normalized = String(rawCname || '').trim().toLowerCase().replace(/\.$/, '');
+  if (!normalized) return false;
+  const cleanExpected = String(expectedCname || '').trim().toLowerCase().replace(/\.$/, '');
+  if (cleanExpected && normalized === cleanExpected) return true;
+  return /^[a-z0-9-]+\.vercel-dns(?:-\d+)?\.com$/.test(normalized);
+}
+
+/**
+ * Valida se um IPv4 retornado em registro A pertence à borda Anycast da Vercel.
+ */
+export function isAcceptedVercelIp(rawIp) {
+  const normalized = String(rawIp || '').trim();
+  if (!normalized) return false;
+  return VERCEL_DNS_IP_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+}
+
 /**
  * Identifica se o hostname atual pertence aos domínios oficiais da plataforma Doctte ou ambiente local.
  */

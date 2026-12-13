@@ -12,38 +12,22 @@ export default function InboxLeadList({
   return (
     <div
       style={{
-        width: 320,
+        width: 316,
         borderRight: '1px solid var(--border-light)',
         display: 'flex',
         flexDirection: 'column',
+        flexShrink: 0,
       }}
     >
-      <div style={{ padding: 12, borderBottom: '1px solid var(--border-light)' }}>
-        <div className="relative">
-          <Search
-            style={{
-              width: 14,
-              height: 14,
-              color: 'var(--text-muted)',
-              position: 'absolute',
-              left: 10,
-              top: 10,
-            }}
-          />
+      <div style={{ padding: 12, borderBottom: '1px solid var(--border-subtle)' }}>
+        <div className="search-input-wrap" style={{ minWidth: 0 }}>
+          <Search size={14} className="search-input-icon" />
           <input
-            type="text"
-            placeholder="Buscar por nome ou WhatsApp..."
+            type="search"
+            placeholder="Buscar nome ou WhatsApp..."
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
-            style={{
-              width: '100%',
-              fontSize: '0.75rem',
-              padding: '7px 12px 7px 32px',
-              border: '1px solid var(--border-light)',
-              borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-secondary)',
-              outline: 'none',
-            }}
+            className="search-input-field"
           />
         </div>
       </div>
@@ -58,45 +42,57 @@ export default function InboxLeadList({
             const isSelected = selectedLead?.id === lead.id;
             const clinicTag = getClinicName(lead.clinic_id);
             return (
-              <div
+              <button
                 key={lead.id}
+                type="button"
                 onClick={() => onSelectLead(lead)}
                 style={{
-                  padding: 12,
-                  cursor: 'pointer',
+                  width: '100%',
+                  textAlign: 'left',
+                  padding: '12px 14px',
                   borderBottom: '1px solid var(--border-subtle)',
-                  backgroundColor: isSelected ? 'var(--bg-tertiary)' : 'transparent',
-                  borderLeft: isSelected ? '3px solid var(--accent-primary)' : '3px solid transparent',
-                  transition: 'background-color var(--transition-fast)',
+                  backgroundColor: isSelected ? 'var(--accent-bg)' : 'transparent',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
                 }}
               >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-primary truncate">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="truncate"
+                    style={{
+                      fontSize: 'var(--font-size-sm)',
+                      fontWeight: isSelected ? 600 : 500,
+                      color: isSelected ? 'var(--accent-primary)' : 'var(--text-primary)',
+                    }}
+                  >
                     {lead.name}
                   </span>
-                  <span className="text-muted" style={{ fontSize: '0.625rem', fontFamily: 'monospace' }}>
+                  <span className="text-muted tabular-nums" style={{ fontSize: '0.6875rem', flexShrink: 0 }}>
                     {lead.created_at ? new Date(lead.created_at).toLocaleDateString('pt-BR') : 'Hoje'}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1 mb-1">
-                  <span className="badge badge-blue">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-muted truncate">
                     {clinicTag}
                   </span>
-                  <span className="badge badge-neutral" style={{ textTransform: 'capitalize' }}>
-                    {lead.stage || 'open'}
-                  </span>
-                  {lead.unreadCount > 0 && (
-                    <span className="badge badge-amber">
-                      {lead.unreadCount} nova{lead.unreadCount > 1 ? 's' : ''}
+                  <div className="flex items-center gap-1 shrink-0">
+                    {lead.unreadCount > 0 && (
+                      <span className="badge badge-amber">
+                        {lead.unreadCount}
+                      </span>
+                    )}
+                    <span className="badge badge-neutral" style={{ textTransform: 'capitalize' }}>
+                      {lead.stage || 'open'}
                     </span>
-                  )}
+                  </div>
                 </div>
 
-                <p className="text-muted truncate" style={{ fontSize: '0.6875rem' }}>
-                  {lead.preview || lead.notes || 'Sem histórico de mensagens registrado'}
+                <p className="text-muted truncate" style={{ fontSize: '0.75rem' }}>
+                  {lead.preview || lead.notes || 'Sem histórico registrado'}
                 </p>
-              </div>
+              </button>
             );
           })
         )}
@@ -104,4 +100,3 @@ export default function InboxLeadList({
     </div>
   );
 }
-

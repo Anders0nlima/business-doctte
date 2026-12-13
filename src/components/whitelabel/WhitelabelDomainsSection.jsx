@@ -14,7 +14,7 @@ const SCOPE_LABELS = {
 function renderDnsStatusBadge(status) {
   switch (status) {
     case 'active':
-      return <span className="badge badge-green">Ativo & Verificado</span>;
+      return <span className="badge badge-green">Ativo</span>;
     case 'verifying':
       return <span className="badge badge-blue">Propagando DNS</span>;
     case 'ssl_error':
@@ -54,168 +54,160 @@ export default function WhitelabelDomainsSection({
     <div className="wl-domains-section">
       <div className="wl-domains-topbar">
         <div>
-          <h3 className="text-lg font-semibold text-primary">Domínios Próprios & DNS</h3>
+          <h3 className="text-md font-semibold text-primary">Domínios próprios & DNS</h3>
           <p className="text-xs text-muted">
-            Uso atual: <strong>{activeCount} / {maxDomains}</strong> domínios customizados liberados no plano.
+            Uso atual: <strong>{activeCount} / {maxDomains}</strong> domínios customizados.
           </p>
         </div>
 
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-primary btn-sm"
           disabled={!canAddMore}
           onClick={() => setModalOpen(true)}
           title={canAddMore ? 'Adicionar novo domínio' : 'Limite de domínios atingido'}
         >
-          <Plus style={{ width: 14, height: 14 }} />
-          <span>Adicionar Domínio</span>
+          <Plus size={13} />
+          <span>Adicionar domínio</span>
         </button>
       </div>
 
       {domains.length === 0 ? (
         <div className="wl-domains-empty">
-          <div className="font-semibold text-primary text-sm">Nenhum domínio customizado cadastrado</div>
-          <p className="text-xs text-muted" style={{ maxWidth: 420 }}>
-            Adicione um subdomínio como <code>crm.suaclinica.com.br</code> para que equipe e pacientes acessem sob sua marca.
+          <div className="font-semibold text-primary text-sm">Nenhum domínio cadastrado</div>
+          <p className="text-xs text-muted" style={{ maxWidth: 380 }}>
+            Adicione um subdomínio como <code>crm.suaclinica.com.br</code> para acesso com sua marca.
           </p>
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary btn-sm"
             disabled={!canAddMore}
             onClick={() => setModalOpen(true)}
           >
-            Cadastrar Primeiro Domínio
+            Cadastrar primeiro domínio
           </button>
         </div>
       ) : (
-        domains.map((dom) => {
-          const isVerifying = verifyingDomainId === dom.id;
-          const txtHost = `_doctte-verify.${dom.hostname}`;
-          return (
-            <div key={dom.id} className="wl-domain-card">
-              <div className="wl-domain-card-head">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="wl-domain-host">{dom.hostname}</span>
-                  <span className="badge badge-neutral">{SCOPE_LABELS[dom.app_scope] || dom.app_scope}</span>
-                  {renderDnsStatusBadge(dom.dns_status)}
-                  {dom.is_primary && (
-                    <span className="badge badge-blue">Principal</span>
-                  )}
-                </div>
+        <div className="wl-domains-list">
+          {domains.map((dom) => {
+            const isVerifying = verifyingDomainId === dom.id;
+            const txtHost = `_doctte-verify.${dom.hostname}`;
+            return (
+              <div key={dom.id} className="wl-domain-item">
+                <div className="wl-domain-card-head">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="wl-domain-host">{dom.hostname}</span>
+                    <span className="badge badge-neutral badge-tag">{SCOPE_LABELS[dom.app_scope] || dom.app_scope}</span>
+                    {renderDnsStatusBadge(dom.dns_status)}
+                    {dom.is_primary && (
+                      <span className="badge badge-blue">Principal</span>
+                    )}
+                  </div>
 
-                <div className="flex items-center gap-2">
-                  {!dom.is_primary && (
+                  <div className="flex items-center gap-2">
+                    {!dom.is_primary && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => onSetPrimary(dom.id)}
+                        title="Definir como principal"
+                      >
+                        <Star size={13} />
+                        <span>Principal</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      className="btn btn-ghost"
-                      style={{ padding: '5px 8px', fontSize: '0.75rem' }}
-                      onClick={() => onSetPrimary(dom.id)}
-                      title="Definir como domínio principal"
+                      className="btn btn-secondary btn-sm"
+                      disabled={isVerifying}
+                      onClick={() => onVerifyDomain(dom.id)}
                     >
-                      <Star style={{ width: 13, height: 13 }} />
-                      <span>Tornar Principal</span>
+                      <RefreshCw size={13} className={isVerifying ? 'animate-spin' : ''} />
+                      <span>{isVerifying ? 'Verificando...' : 'Verificar DNS'}</span>
                     </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      title="Remover domínio"
+                      aria-label={`Remover ${dom.hostname}`}
+                      onClick={() => onRemoveDomain(dom.id)}
+                    >
+                      <Trash2 size={14} color="var(--danger)" />
+                    </button>
+                  </div>
+                </div>
+
+                <table className="wl-dns-table">
+                  <thead>
+                    <tr>
+                      <th>Tipo</th>
+                      <th>Nome / Host</th>
+                      <th>Destino / Valor</th>
+                      <th style={{ width: 44 }}></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>CNAME</strong></td>
+                      <td><span className="wl-dns-code">{dom.hostname}</span></td>
+                      <td><span className="wl-dns-code">{dom.cname_target}</span></td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => copyValue(dom.cname_target, `${dom.id}-cname`)}
+                          title="Copiar destino CNAME"
+                        >
+                          {copiedKey === `${dom.id}-cname` ? <Check size={13} color="var(--success)" /> : <Copy size={13} />}
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><strong>TXT</strong></td>
+                      <td><span className="wl-dns-code">{txtHost}</span></td>
+                      <td><span className="wl-dns-code">{dom.verification_token}</span></td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => copyValue(dom.verification_token, `${dom.id}-txt`)}
+                          title="Copiar token TXT"
+                        >
+                          {copiedKey === `${dom.id}-txt` ? <Check size={13} color="var(--success)" /> : <Copy size={13} />}
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                {dom.dns_error_message && dom.dns_status !== 'active' && (
+                  <div className="wl-dns-diag">
+                    <span className="status-dot warning" aria-hidden="true" />
+                    <span>{dom.dns_error_message}</span>
+                  </div>
+                )}
+
+                {verifyTelemetryByDomain[dom.id]?.authProvisioning?.enabled === false &&
+                  dom.dns_status === 'active' && (
+                    <div className="wl-dns-note">
+                      Domínio ativo na Vercel. Adicione <code>{`https://${dom.hostname}/**`}</code> nas Redirect URLs do
+                      Supabase Auth (<code>SUPABASE_MANAGEMENT_TOKEN</code> ausente).
+                    </div>
                   )}
 
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ padding: '5px 10px', fontSize: '0.75rem' }}
-                    disabled={isVerifying}
-                    onClick={() => onVerifyDomain(dom.id)}
-                  >
-                    <RefreshCw style={{ width: 13, height: 13 }} className={isVerifying ? 'animate-spin' : ''} />
-                    <span>{isVerifying ? 'Verificando...' : 'Verificar DNS'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    style={{ padding: 6 }}
-                    title="Remover domínio"
-                    onClick={() => onRemoveDomain(dom.id)}
-                  >
-                    <Trash2 style={{ width: 14, height: 14, color: 'var(--danger)' }} />
-                  </button>
-                </div>
+                {verifyTelemetryByDomain[dom.id]?.authProvisioning?.synced &&
+                  verifyTelemetryByDomain[dom.id]?.authProvisioning?.addedUrls?.length > 0 &&
+                  dom.dns_status === 'active' && (
+                    <div className="wl-dns-note">
+                      Domínio provisionado na Vercel e Redirect URLs liberadas automaticamente no Supabase Auth.
+                    </div>
+                  )}
               </div>
-
-              {/* Tabela de instruções DNS */}
-              <table className="wl-dns-table">
-                <thead>
-                  <tr>
-                    <th>Tipo</th>
-                    <th>Nome / Host</th>
-                    <th>Destino / Valor</th>
-                    <th style={{ width: 44 }}></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong>CNAME</strong></td>
-                    <td><span className="wl-dns-code">{dom.hostname}</span></td>
-                    <td><span className="wl-dns-code">{dom.cname_target}</span></td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        style={{ padding: 4 }}
-                        onClick={() => copyValue(dom.cname_target, `${dom.id}-cname`)}
-                        title="Copiar destino CNAME"
-                      >
-                        {copiedKey === `${dom.id}-cname` ? (
-                          <Check style={{ width: 13, height: 13, color: 'var(--success)' }} />
-                        ) : (
-                          <Copy style={{ width: 13, height: 13 }} />
-                        )}
-                      </button>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><strong>TXT</strong></td>
-                    <td><span className="wl-dns-code">{txtHost}</span></td>
-                    <td><span className="wl-dns-code">{dom.verification_token}</span></td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        style={{ padding: 4 }}
-                        onClick={() => copyValue(dom.verification_token, `${dom.id}-txt`)}
-                        title="Copiar token TXT"
-                      >
-                        {copiedKey === `${dom.id}-txt` ? (
-                          <Check style={{ width: 13, height: 13, color: 'var(--success)' }} />
-                        ) : (
-                          <Copy style={{ width: 13, height: 13 }} />
-                        )}
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-
-              {dom.dns_error_message && dom.dns_status !== 'active' && (
-                <div className="wl-dns-diag">{dom.dns_error_message}</div>
-              )}
-
-              {verifyTelemetryByDomain[dom.id]?.vercelProvisioning?.enabled === false &&
-                dom.dns_status === 'active' && (
-                  <div className="wl-dns-note">
-                    DNS válido. Provisionamento automático Vercel aguardando secrets no Supabase (
-                    <code>{verifyTelemetryByDomain[dom.id].vercelProvisioning.missingVars?.join(', ') || 'VERCEL_TOKEN'}</code>).
-                  </div>
-                )}
-
-              {verifyTelemetryByDomain[dom.id]?.vercelProvisioning?.enabled &&
-                verifyTelemetryByDomain[dom.id].vercelProvisioning.verified &&
-                verifyTelemetryByDomain[dom.id].vercelProvisioning.misconfigured && (
-                  <div className="wl-dns-note">
-                    Domínio vinculado automaticamente na Vercel. Emissão inicial do certificado SSL em andamento (~1 min).
-                  </div>
-                )}
-            </div>
-          );
-        })
+            );
+          })}
+        </div>
       )}
 
       <AddDomainModal

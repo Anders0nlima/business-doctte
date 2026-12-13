@@ -1,5 +1,4 @@
 import React from 'react';
-import { Layers, Building2, Receipt, Wallet } from 'lucide-react';
 import { formatBrl } from '../../utils/businessSubscriptionHelpers';
 import MetricCard from '../common/MetricCard';
 
@@ -9,34 +8,30 @@ export default function SubscriptionsKpiGrid({ limits, unitSummary, poolBalance 
       <MetricCard
         title="Plano da Holding"
         value={limits.planConfig.name}
-        helperText={`${unitSummary.activeCount} / ${limits.maxClinics} unidades ativas`}
+        badgeText={`${unitSummary.activeCount}/${limits.maxClinics} unidades`}
         badgeType={limits.whitelabelEnabled ? 'brand' : 'neutral'}
-        icon={Layers}
       />
       <MetricCard
-        title="Unidades Sob Gestão"
-        value={`${unitSummary.managedCount} / ${unitSummary.activeCount}`}
-        helperText={
+        title="Unidades sob gestão"
+        value={`${unitSummary.managedCount} de ${unitSummary.activeCount}`}
+        badgeText={
           unitSummary.pendingPinApprovalCount > 0
-            ? `${unitSummary.pendingPinApprovalCount} aguardando aceite no CRM`
-            : `${unitSummary.alertUnitsCount} unidades com alerta de faturamento`
+            ? `${unitSummary.pendingPinApprovalCount} pendente PIN`
+            : `${unitSummary.alertUnitsCount} alerta(s)`
         }
         badgeType={unitSummary.alertUnitsCount > 0 ? 'warning' : 'positive'}
-        icon={Building2}
       />
       <MetricCard
-        title="Compromisso Consolidado"
+        title="Compromisso mensal"
         value={formatBrl(unitSummary.holdingPaidMonthlyBrl)}
-        helperText={`Faturas abertas: ${formatBrl(unitSummary.totalOpenInvoicesBrl)}`}
+        badgeText={`Faturas abertas: ${formatBrl(unitSummary.totalOpenInvoicesBrl)}`}
         badgeType={unitSummary.totalOpenInvoicesBrl > 0 ? 'warning' : 'neutral'}
-        icon={Receipt}
       />
       <MetricCard
-        title="Saldo Pool Corporativo"
+        title="Saldo Pool corporativo"
         value={formatBrl(poolBalance)}
-        helperText="Crédito compartilhado para unidades"
+        badgeText={poolBalance > 0 ? 'Crédito disponível' : 'Sem saldo'}
         badgeType={poolBalance > 0 ? 'positive' : 'neutral'}
-        icon={Wallet}
       />
     </div>
   );

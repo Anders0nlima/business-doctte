@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.42.0";
 import {
+  isAcceptedVercelCname,
+  isAcceptedVercelIp,
   provisionVercelDomain,
   removeVercelDomain,
   syncSupabaseAuthRedirectUrl,
@@ -224,10 +226,9 @@ serve(async (req: Request) => {
     queryDnsRecords(hostname, "TXT"),
   ]);
 
-  const normalizedCnames = cnameValues.map((c) => c.toLowerCase());
   const cnameOk =
-    normalizedCnames.some((c) => c === expectedCname || c.endsWith(".vercel-dns.com")) ||
-    aValues.some((ip) => ip === "76.76.21.21" || ip.startsWith("76.76.21."));
+    cnameValues.some((c) => isAcceptedVercelCname(c, expectedCname)) ||
+    aValues.some((ip) => isAcceptedVercelIp(ip));
 
   const allTxt = [...txtSubValues, ...txtRootValues];
   const txtOk = Boolean(expectedToken) && allTxt.some((v) => v.includes(expectedToken));
@@ -242,12 +243,18 @@ serve(async (req: Request) => {
     vercelProvisioning = await provisionVercelDomain(hostname, String(domainRow.app_scope || "crm"));
 
     if (!vercelProvisioning.enabled) {
-      nextStatus = "active";
-      verifiedAt = verifiedAt || new Date().toISOString();
-      errorMessage = null;
+      nextStatus = "verifying";
+      errorMessage = `DNS válido, aguardando secrets na Edge Function (${
+        vercelProvisioning.missingVars?.join(", ") || "VERCEL_TOKEN"
+      }) para vincular na Vercel.`;
     } else if (vercelProvisioning.conflict) {
       nextStatus = "ssl_error";
       errorMessage = vercelProvisioning.errorMessage || "Domínio em conflito em outro projeto Vercel.";
+    } else if (vercelProvisioning.verified && vercelProvisioning.misconfigured === true) {
+      nextStatus = "verifying";
+      errorMessage =
+        vercelProvisioning.errorMessage ||
+        "Domínio vinculado na Vercel; aguardando propagação DNS e emissão do certificado SSL.";
     } else if (vercelProvisioning.verified) {
       nextStatus = "active";
       verifiedAt = verifiedAt || new Date().toISOString();

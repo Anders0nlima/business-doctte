@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, UserCheck } from 'lucide-react';
+import { X } from 'lucide-react';
+import { useModalEscape } from '../../hooks/useModalEscape';
+import SelectDropdown from '../common/SelectDropdown';
 import './DispatchVirtualPatientModal.css';
 
 export default function DispatchVirtualPatientModal({
@@ -12,6 +14,8 @@ export default function DispatchVirtualPatientModal({
   const [selectedDoctorKey, setSelectedDoctorKey] = useState('pool');
   const [priority, setPriority] = useState('normal');
   const [modality, setModality] = useState('remote_direct');
+
+  useModalEscape(Boolean(entry), onClose);
 
   useEffect(() => {
     if (entry) {
@@ -68,61 +72,63 @@ export default function DispatchVirtualPatientModal({
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-box"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Roteamento de paciente"
+      >
         <div className="modal-header">
-          <h2>Roteamento de Paciente na Fila Virtual</h2>
-          <button type="button" className="modal-close" onClick={onClose}>
+          <div>
+            <h2>Direcionar atendimento</h2>
+            <p className="text-xs text-muted" style={{ marginTop: 2 }}>
+              {entry.patient_name} · {entry.clinic_name || 'Unidade'} · {entry.procedure_name || 'Teleconsulta'}
+            </p>
+          </div>
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Fechar modal">
             <X size={16} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
-            <div className="dispatch-patient-summary">
-              <div className="dispatch-patient-name">{entry.patient_name}</div>
-              <div className="dispatch-patient-meta">
-                Unidade de Origem: <strong>{entry.clinic_name || 'Unidade'}</strong> ·{' '}
-                {entry.procedure_name || 'Teleconsulta'}
-              </div>
-            </div>
-
             <div className="form-group">
-              <label>Profissional Destinatário na Rede</label>
-              <select
+              <label>Profissional destinatário</label>
+              <SelectDropdown
                 value={selectedDoctorKey}
-                onChange={(e) => setSelectedDoctorKey(e.target.value)}
-              >
-                <option value="pool">
-                  Pool Aberto da Rede (Qualquer médico disponível assume)
-                </option>
-                {sortedDoctors.map((doc) => {
-                  const key = doc.user_id
-                    ? `user:${doc.user_id}`
-                    : doc.professional_id
-                    ? `id:${doc.professional_id}`
-                    : `name:${doc.name}`;
-                  const statusLabel =
-                    doc.live_status === 'available'
-                      ? 'Disponível'
-                      : doc.live_status === 'in_virtual_call'
-                      ? 'Em Teleconsulta'
-                      : doc.live_status === 'in_local_service'
-                      ? 'Em Consulta Local'
-                      : doc.live_status === 'paused'
-                      ? 'Plantão Pausado'
-                      : 'Offline';
+                onChange={setSelectedDoctorKey}
+                ariaLabel="Profissional destinatário"
+                options={[
+                  { value: 'pool', label: 'Pool aberto da rede (qualquer médico disponível)' },
+                  ...sortedDoctors.map((doc) => {
+                    const key = doc.user_id
+                      ? `user:${doc.user_id}`
+                      : doc.professional_id
+                      ? `id:${doc.professional_id}`
+                      : `name:${doc.name}`;
+                    const statusLabel =
+                      doc.live_status === 'available'
+                        ? 'Disponível'
+                        : doc.live_status === 'in_virtual_call'
+                        ? 'Em teleconsulta'
+                        : doc.live_status === 'in_local_service'
+                        ? 'Consulta local'
+                        : doc.live_status === 'paused'
+                        ? 'Pausado'
+                        : 'Offline';
 
-                  return (
-                    <option key={key} value={key}>
-                      {doc.name} ({doc.specialty || 'Médico'} · {doc.home_clinic_name} · {statusLabel})
-                    </option>
-                  );
-                })}
-              </select>
+                    return {
+                      value: key,
+                      label: `${doc.name} (${doc.specialty || 'Médico'} · ${doc.home_clinic_name} · ${statusLabel})`,
+                    };
+                  }),
+                ]}
+              />
             </div>
 
             <div className="form-group">
-              <label>Modalidade de Teleconsulta</label>
+              <label>Modalidade</label>
               <div className="dispatch-radio-group">
                 <label
                   className={`dispatch-radio-option ${modality === 'hybrid_unit' ? 'selected' : ''}`}
@@ -134,7 +140,7 @@ export default function DispatchVirtualPatientModal({
                     checked={modality === 'hybrid_unit'}
                     onChange={() => setModality('hybrid_unit')}
                   />
-                  <span>Na Unidade (Com Técnico)</span>
+                  <span>Na unidade (com técnico)</span>
                 </label>
 
                 <label
@@ -147,13 +153,13 @@ export default function DispatchVirtualPatientModal({
                     checked={modality === 'remote_direct'}
                     onChange={() => setModality('remote_direct')}
                   />
-                  <span>Remoto (Paciente em Casa)</span>
+                  <span>Remoto (em casa)</span>
                 </label>
               </div>
             </div>
 
-            <div className="form-group">
-              <label>Nível de Prioridade no Pool</label>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label>Prioridade na fila</label>
               <div className="dispatch-radio-group">
                 <label
                   className={`dispatch-radio-option ${priority === 'normal' ? 'selected' : ''}`}
@@ -165,7 +171,7 @@ export default function DispatchVirtualPatientModal({
                     checked={priority === 'normal'}
                     onChange={() => setPriority('normal')}
                   />
-                  <span>Prioridade Normal (Ordem de Chegada)</span>
+                  <span>Normal (chegada)</span>
                 </label>
 
                 <label
@@ -178,7 +184,7 @@ export default function DispatchVirtualPatientModal({
                     checked={priority === 'urgent'}
                     onChange={() => setPriority('urgent')}
                   />
-                  <span>Prioridade Urgente (Topo da Fila)</span>
+                  <span>Urgente (topo)</span>
                 </label>
               </div>
             </div>
@@ -189,8 +195,7 @@ export default function DispatchVirtualPatientModal({
               Cancelar
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              <UserCheck size={15} />
-              <span>{submitting ? 'Salvando...' : 'Aplicar Roteamento'}</span>
+              <span>{submitting ? 'Salvando...' : 'Aplicar roteamento'}</span>
             </button>
           </div>
         </form>
@@ -198,4 +203,3 @@ export default function DispatchVirtualPatientModal({
     </div>
   );
 }
-

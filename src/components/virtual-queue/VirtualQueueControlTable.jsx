@@ -1,17 +1,13 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Clock,
   UserCheck,
   AlertTriangle,
   RotateCcw,
   Play,
   ExternalLink,
-  Users,
-  Video,
-  CalendarCheck,
-  CheckCircle2,
 } from 'lucide-react';
 import { formatWaitDuration } from '../../utils/virtualQueueHelpers';
+import DataPanel from '../common/DataPanel';
 import './VirtualQueueControlTable.css';
 
 export default function VirtualQueueControlTable({
@@ -26,108 +22,90 @@ export default function VirtualQueueControlTable({
   onReleaseEntry,
   onEnqueueExpected,
 }) {
-  const getCurrentList = () => {
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const rawList = useMemo(() => {
     if (activeTab === 'active') return activeCalls;
     if (activeTab === 'expected') return expectedOnline;
     if (activeTab === 'completed') return completedToday;
     return waitingPool;
-  };
+  }, [activeTab, activeCalls, expectedOnline, completedToday, waitingPool]);
 
-  const list = getCurrentList();
+  const list = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return rawList;
+    return rawList.filter(
+      (entry) =>
+        String(entry.patient_name || '').toLowerCase().includes(q) ||
+        String(entry.clinic_name || '').toLowerCase().includes(q) ||
+        String(entry.target_network_doctor_name || entry.professional?.name || '').toLowerCase().includes(q)
+    );
+  }, [rawList, searchTerm]);
 
-  const getEmptyStateContent = () => {
+  const tabOptions = [
+    { id: 'waiting', label: 'Aguardando', count: waitingPool.length },
+    { id: 'active', label: 'Em teleconsulta', count: activeCalls.length },
+    { id: 'expected', label: 'Agendados online', count: expectedOnline.length },
+    { id: 'completed', label: 'Atendidos hoje', count: completedToday.length },
+  ];
+
+  const getEmptyMessage = () => {
     switch (activeTab) {
       case 'active':
         return {
-          icon: Video,
-          title: 'Nenhuma teleconsulta em andamento agora',
-          desc: 'Quando um médico iniciar o atendimento por vídeo com um paciente da fila, a sessão ao vivo será listada aqui.',
+          title: 'Nenhuma teleconsulta em andamento',
+          desc: 'Sessões iniciadas por vídeo com pacientes da fila aparecerão aqui em tempo real.',
         };
       case 'expected':
         return {
-          icon: CalendarCheck,
-          title: 'Nenhum paciente agendado para atendimento online hoje',
-          desc: 'Pacientes com agendamento remoto nas clínicas conectadas aparecerão aqui para confirmação e entrada na fila virtual.',
+          title: 'Nenhum agendamento online para hoje',
+          desc: 'Pacientes com consulta remota agendada nas unidades aparecerão aqui para liberação.',
         };
       case 'completed':
         return {
-          icon: CheckCircle2,
           title: 'Nenhuma teleconsulta finalizada hoje',
-          desc: 'Os atendimentos virtuais concluídos pelos profissionais da rede durante o dia serão registrados nesta lista.',
+          desc: 'Os atendimentos virtuais concluídos durante o dia serão listados aqui.',
         };
       default:
         return {
-          icon: Users,
           title: 'Fila de espera virtual vazia',
-          desc: 'Todos os pacientes já foram atendidos ou não há ninguém aguardando triagem remota no momento nas clínicas selecionadas.',
+          desc: 'Não há pacientes aguardando triagem remota nas clínicas selecionadas.',
         };
     }
   };
 
-  const emptyInfo = getEmptyStateContent();
-  const EmptyIcon = emptyInfo.icon;
+  const emptyInfo = getEmptyMessage();
 
   return (
-    <div className="vq-control-card">
-      <div className="vq-tabs-bar">
-        <div className="vq-tabs-group">
-          <button
-            type="button"
-            className={`vq-tab-btn ${activeTab === 'waiting' ? 'active' : ''}`}
-            onClick={() => setActiveTab('waiting')}
-          >
-            <span>Aguardando Atendimento</span>
-            <span className="vq-tab-count">{waitingPool.length}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`vq-tab-btn ${activeTab === 'active' ? 'active' : ''}`}
-            onClick={() => setActiveTab('active')}
-          >
-            <span>Em Teleconsulta</span>
-            <span className="vq-tab-count">{activeCalls.length}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`vq-tab-btn ${activeTab === 'expected' ? 'active' : ''}`}
-            onClick={() => setActiveTab('expected')}
-          >
-            <span>Agendados Online</span>
-            <span className="vq-tab-count">{expectedOnline.length}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`vq-tab-btn ${activeTab === 'completed' ? 'active' : ''}`}
-            onClick={() => setActiveTab('completed')}
-          >
-            <span>Atendidos Hoje</span>
-            <span className="vq-tab-count">{completedToday.length}</span>
-          </button>
-        </div>
-      </div>
-
-      {list.length === 0 ? (
-        <div className="vq-empty-container">
-          <div className="vq-empty-icon-box">
-            <EmptyIcon style={{ width: 22, height: 22 }} strokeWidth={1.5} />
+    <DataPanel
+      title="Roteamento de atendimentos"
+      count={list.length}
+      filterOptions={tabOptions}
+      activeFilter={activeTab}
+      onFilterChange={setActiveTab}
+      filterAriaLabel="Etapas da fila virtual"
+      searchValue={searchTerm}
+      onSearchChange={setSearchTerm}
+      searchPlaceholder="Buscar paciente, unidade ou médico..."
+      enableSlashShortcut
+    >
+      <div key={activeTab} className="tab-panel-enter">
+        {list.length === 0 ? (
+          <div className="vq-empty-container">
+            <div className="vq-empty-title">{emptyInfo.title}</div>
+            <div className="vq-empty-desc">{emptyInfo.desc}</div>
           </div>
-          <div className="vq-empty-title">{emptyInfo.title}</div>
-          <div className="vq-empty-desc">{emptyInfo.desc}</div>
-        </div>
-      ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table className="data-table">
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table className="data-table">
             <thead>
               <tr>
-                <th style={{ width: 56 }}>#</th>
+                <th style={{ width: 48 }}>#</th>
                 <th>Paciente</th>
-                <th>Unidade de Origem</th>
+                <th>Unidade</th>
                 <th>Modalidade</th>
-                <th>Médico Atribuído</th>
-                <th>Tempo de Espera</th>
+                <th>Médico atribuído</th>
+                <th>Espera</th>
                 <th style={{ textAlign: 'right' }}>Ações</th>
               </tr>
             </thead>
@@ -138,31 +116,29 @@ export default function VirtualQueueControlTable({
 
                 return (
                   <tr key={entry.id}>
-                    <td style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.75rem' }}>
-                      {idx + 1}
+                    <td className="text-muted font-semibold">
+                      {String(idx + 1).padStart(2, '0')}
                     </td>
 
                     <td>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-primary">{entry.patient_name}</span>
                         {entry.isUrgent && (
                           <span className="badge badge-red">Prioridade</span>
                         )}
                       </div>
                       {triageNote && (
-                        <div className="text-muted" style={{ fontSize: '0.6875rem', marginTop: 2 }}>
+                        <div className="text-muted text-xs" style={{ marginTop: 2 }}>
                           {triageNote}
                         </div>
                       )}
                     </td>
 
-                    <td>
-                      <span className="font-medium text-secondary">{entry.clinic_name}</span>
-                    </td>
+                    <td className="text-secondary font-medium">{entry.clinic_name}</td>
 
                     <td>
-                      <span className="badge badge-neutral">
-                        {entry.isHybrid ? 'Híbrido (Na Unidade)' : '100% Remoto'}
+                      <span className="badge badge-neutral badge-tag">
+                        {entry.isHybrid ? 'Híbrido (Unidade)' : 'Remoto'}
                       </span>
                     </td>
 
@@ -172,16 +148,13 @@ export default function VirtualQueueControlTable({
                           {entry.target_network_doctor_name || entry.professional?.name}
                         </span>
                       ) : (
-                        <span className="text-muted" style={{ fontSize: '0.75rem' }}>
-                          Fila aberta (qualquer médico)
-                        </span>
+                        <span className="text-muted text-xs">Fila aberta</span>
                       )}
                     </td>
 
                     <td>
-                      <span className={`vq-wait-badge ${entry.isSlaBreached ? 'sla-breached' : ''}`}>
-                        <Clock style={{ width: 13, height: 13 }} strokeWidth={1.5} />
-                        <span>{formatWaitDuration(entry.wait_minutes)}</span>
+                      <span className={`vq-wait-text ${entry.isSlaBreached ? 'sla-breached' : ''}`}>
+                        {formatWaitDuration(entry.wait_minutes)}
                       </span>
                     </td>
 
@@ -191,36 +164,35 @@ export default function VirtualQueueControlTable({
                           <>
                             <button
                               type="button"
-                              className="vq-action-btn primary"
+                              className="btn btn-primary btn-sm"
                               onClick={() => onOpenDispatchModal(entry)}
                             >
-                              <UserCheck style={{ width: 13, height: 13 }} />
+                              <UserCheck size={13} />
                               <span>Direcionar</span>
                             </button>
 
                             <button
                               type="button"
-                              className="vq-action-btn"
+                              className="btn btn-secondary btn-sm"
                               title={entry.isUrgent ? 'Remover urgência' : 'Definir como urgente'}
                               onClick={() => onTogglePriority(entry)}
+                              aria-label={entry.isUrgent ? 'Remover urgência' : 'Definir como urgente'}
                             >
                               <AlertTriangle
-                                style={{
-                                  width: 13,
-                                  height: 13,
-                                  color: entry.isUrgent ? 'var(--danger)' : 'var(--text-muted)',
-                                }}
+                                size={13}
+                                color={entry.isUrgent ? 'var(--danger)' : 'var(--text-muted)'}
                               />
                             </button>
 
                             {isDirected && (
                               <button
                                 type="button"
-                                className="vq-action-btn"
+                                className="btn btn-secondary btn-sm"
                                 title="Devolver para fila aberta"
                                 onClick={() => onReleaseEntry(entry)}
+                                aria-label="Devolver para fila aberta"
                               >
-                                <RotateCcw style={{ width: 13, height: 13 }} />
+                                <RotateCcw size={13} />
                               </button>
                             )}
                           </>
@@ -229,11 +201,11 @@ export default function VirtualQueueControlTable({
                         {activeTab === 'expected' && (
                           <button
                             type="button"
-                            className="vq-action-btn primary"
+                            className="btn btn-primary btn-sm"
                             onClick={() => onEnqueueExpected(entry)}
                           >
-                            <Play style={{ width: 13, height: 13 }} />
-                            <span>Liberar p/ Fila</span>
+                            <Play size={13} />
+                            <span>Liberar</span>
                           </button>
                         )}
 
@@ -242,10 +214,10 @@ export default function VirtualQueueControlTable({
                             href={entry.room_url}
                             target="_blank"
                             rel="noreferrer"
-                            className="vq-action-btn primary"
+                            className="btn btn-primary btn-sm"
                           >
-                            <ExternalLink style={{ width: 13, height: 13 }} />
-                            <span>Entrar na Sala</span>
+                            <ExternalLink size={13} />
+                            <span>Entrar</span>
                           </a>
                         )}
                       </div>
@@ -257,6 +229,7 @@ export default function VirtualQueueControlTable({
           </table>
         </div>
       )}
-    </div>
+      </div>
+    </DataPanel>
   );
 }

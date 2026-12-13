@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useBusinessAuth } from '../contexts/BusinessAuthContext';
 import { multiClinicService } from '../services/multiClinicAnalyticsService';
 import MemberPermissionsModal from '../components/settings/MemberPermissionsModal';
-import LoadingSpinner from '../components/common/LoadingSpinner';
-import { Settings2 } from 'lucide-react';
+import PageHeader from '../components/common/PageHeader';
+import DataPanel from '../components/common/DataPanel';
+import PageSkeleton from '../components/common/PageSkeleton';
 import './SettingsMembersPage.css';
 
 function getMemberInitials(member) {
@@ -45,6 +46,7 @@ export default function SettingsMembersPage() {
 
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
   const [selectedMemberForPerms, setSelectedMemberForPerms] = useState(null);
 
   const loadMembers = async () => {
@@ -59,6 +61,18 @@ export default function SettingsMembersPage() {
     loadMembers();
   }, [currentOrg?.id]);
 
+  const filteredMembers = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return members;
+    return members.filter(
+      (m) =>
+        String(m.display_name || '').toLowerCase().includes(q) ||
+        String(m.email || '').toLowerCase().includes(q) ||
+        String(m.doctte_id || '').toLowerCase().includes(q) ||
+        String(m.specialty || '').toLowerCase().includes(q)
+    );
+  }, [members, searchTerm]);
+
   const handleSavePermissions = async (memberId, permissionsMap) => {
     const savedRows = await multiClinicService.saveMemberAssetPermissions(memberId, permissionsMap);
     setMembers((prev) =>
@@ -72,47 +86,42 @@ export default function SettingsMembersPage() {
     );
   };
 
-  if (loading) return <LoadingSpinner message="Carregando equipe e permissões..." />;
+  if (loading) return <PageSkeleton kpiCount={0} rowsCount={5} />;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-primary">
-            Pessoas e Permissões do Negócio
-          </h1>
-          <p className="text-xs text-muted">
-            Controle de acesso granular por clínica vinculada
-          </p>
-        </div>
-      </div>
+    <div className="page-stack">
+      <PageHeader
+        title="Pessoas e Permissões"
+        subtitle="Controle granular de acesso por clínica vinculada"
+      />
 
-      <div className="card">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-xs font-bold text-primary" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Membros Corporativos ({members.length})
-          </h3>
-        </div>
-
+      <DataPanel
+        title="Membros corporativos"
+        count={filteredMembers.length}
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        searchPlaceholder="Buscar nome, e-mail ou ID..."
+        enableSlashShortcut
+      >
         <div style={{ overflowX: 'auto' }}>
           <table className="data-table">
             <thead>
               <tr>
                 <th>Membro</th>
-                <th>Função Corporativa</th>
-                <th>Escopo de Ativos</th>
+                <th>Função</th>
+                <th>Escopo de ativos</th>
                 <th style={{ textAlign: 'right' }}>Permissões</th>
               </tr>
             </thead>
             <tbody>
-              {members.length === 0 ? (
+              {filteredMembers.length === 0 ? (
                 <tr>
-                  <td colSpan={4} style={{ padding: 24, textAlign: 'center' }} className="text-muted">
-                    Nenhum membro cadastrado nesta organização.
+                  <td colSpan={4} style={{ padding: 28, textAlign: 'center' }} className="text-muted">
+                    Nenhum membro encontrado nesta organização.
                   </td>
                 </tr>
               ) : (
-                members.map((member) => (
+                filteredMembers.map((member) => (
                   <tr key={member.id}>
                     <td>
                       <div className="sm-member-cell">
@@ -126,7 +135,7 @@ export default function SettingsMembersPage() {
                               <span className="sm-doctte-chip">{member.doctte_id}</span>
                             )}
                           </div>
-                          <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                          <div className="text-muted text-xs">
                             {member.email}
                             {member.specialty ? ` · ${member.specialty}` : ''}
                           </div>
@@ -134,24 +143,22 @@ export default function SettingsMembersPage() {
                       </div>
                     </td>
                     <td>
-                      <span className="badge badge-neutral" style={{ textTransform: 'capitalize' }}>
+                      <span className="badge badge-neutral badge-tag" style={{ textTransform: 'capitalize' }}>
                         {member.business_role?.replace('_', ' ')}
                       </span>
                     </td>
                     <td style={{ color: 'var(--text-secondary)' }}>
                       {member.has_all_clinics_access
-                        ? 'Todas as Clínicas (Acesso Total)'
-                        : 'Atribuição Granular por Ativo'}
+                        ? 'Todas as clínicas'
+                        : 'Granular por ativo'}
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <button
                         type="button"
                         onClick={() => setSelectedMemberForPerms(member)}
-                        className="btn btn-ghost"
-                        style={{ padding: '4px 8px', fontSize: '0.75rem', color: 'var(--accent-primary)' }}
+                        className="btn btn-secondary btn-sm"
                       >
-                        <Settings2 style={{ width: 14, height: 14, marginRight: 4 }} />
-                        <span>Gerenciar Ativos</span>
+                        Gerenciar ativos
                       </button>
                     </td>
                   </tr>
@@ -160,7 +167,7 @@ export default function SettingsMembersPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </DataPanel>
 
       <MemberPermissionsModal
         member={selectedMemberForPerms}

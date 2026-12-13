@@ -16,18 +16,12 @@ import {
   translateMpError,
 } from '../../utils/mercadoPagoCardHelpers';
 import { businessSubscriptionService } from '../../services/businessSubscriptionService';
+import { useModalEscape } from '../../hooks/useModalEscape';
 import CheckoutPixResultView from './CheckoutPixResultView';
 import CheckoutCardFields from './CheckoutCardFields';
 import './BusinessCheckoutModal.css';
 
-export default function BusinessCheckoutModal({
-  config,
-  businessId,
-  currentOrg,
-  userEmail,
-  onClose,
-  onCompleted,
-}) {
+export default function BusinessCheckoutModal({ config, businessId, currentOrg, userEmail, onClose, onCompleted }) {
   const [topupAmount, setTopupAmount] = useState('250');
   const meta = useMemo(
     () => resolveCheckoutSummaryMeta(config, topupAmount, HOLDING_ADDONS),
@@ -47,17 +41,15 @@ export default function BusinessCheckoutModal({
   const [installments, setInstallments] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [pixResult, setPixResult] = useState(() =>
-    config?.kind === 'pay_invoice' && config?.invoice?.pix_copy_paste
-      ? { paymentId: config.invoice.gateway_payment_id, qrCode: config.invoice.pix_copy_paste, qrCodeBase64: config.invoice.pix_qr_code_base64 }
-      : null
-  );
+  const [pixResult, setPixResult] = useState(() => (config?.kind === 'pay_invoice' && config?.invoice?.pix_copy_paste ? { paymentId: config.invoice.gateway_payment_id, qrCode: config.invoice.pix_copy_paste, qrCodeBase64: config.invoice.pix_qr_code_base64 } : null));
   const [pendingRedirect, setPendingRedirect] = useState(null);
   const [invoiceId, setInvoiceId] = useState(config?.invoice?.id || null);
   const [copiedPix, setCopiedPix] = useState(false);
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [success, setSuccess] = useState(false);
   const mpRef = useRef(null);
+
+  useModalEscape(true, () => (success ? onCompleted() : onClose()));
 
   useEffect(() => {
     if (!businessId) return;
@@ -158,13 +150,7 @@ export default function BusinessCheckoutModal({
         installments: Number(installments || 1),
       };
 
-      const res = await businessSubscriptionService.executeModalCheckout({
-        config,
-        businessId,
-        common,
-        topupAmount,
-        couponCode,
-      });
+      const res = await businessSubscriptionService.executeModalCheckout({ config, businessId, common, topupAmount, couponCode });
 
       if (res?.isSubscriptionRedirect && res?.initPoint) {
         if (res.invoiceId) setInvoiceId(res.invoiceId);
@@ -201,146 +187,142 @@ export default function BusinessCheckoutModal({
   };
 
   return (
-    <div className="bcm-overlay" onClick={() => (success ? onCompleted() : onClose())}>
-      <div className="bcm-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-        <div className="bcm-header">
+    <div className="modal-overlay" onClick={() => (success ? onCompleted() : onClose())}>
+      <div className="modal-box" style={{ maxWidth: 760 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <div className="modal-header">
           <div>
-            <h2 className="bcm-title">{meta.title}</h2>
-            <p className="bcm-subtitle">{meta.subtitle}</p>
+            <h2>{meta.title}</h2>
+            <p className="text-xs text-muted" style={{ marginTop: 2 }}>{meta.subtitle}</p>
           </div>
-          <button type="button" className="btn btn-ghost" onClick={() => (success ? onCompleted() : onClose())} aria-label="Fechar checkout">
-            <X size={16} strokeWidth={1.75} />
+          <button type="button" className="modal-close" onClick={() => (success ? onCompleted() : onClose())} aria-label="Fechar checkout">
+            <X size={16} />
           </button>
         </div>
 
-        {success ? (
-          <div className="bcm-success-box">
-            <CheckCircle2 size={32} strokeWidth={1.75} />
-            <strong>Pagamento confirmado</strong>
-            <span>Os acessos, cotas e registros financeiros já foram atualizados.</span>
-            <button type="button" className="btn btn-primary" onClick={onCompleted}>Concluir e Atualizar Painel</button>
-          </div>
-        ) : (
-          <div className="bcm-grid">
-            <div className="bcm-summary-panel">
-              <div className="bcm-summary-heading">Resumo da Cobrança</div>
-              {config.kind === 'holding_batch' && (
-                <div className="bcm-batch-list">
-                  {config.items.map((it) => (
-                    <div key={it.clinicId} className="bcm-batch-row">
-                      <span>{it.unitName}</span>
-                      <strong>{formatBrl(it.amountBrl)}</strong>
-                    </div>
-                  ))}
+        <div className="modal-body">
+          {success ? (
+            <div className="bcm-success-box">
+              <CheckCircle2 size={28} color="var(--success)" />
+              <strong>Pagamento confirmado</strong>
+              <span className="text-xs text-secondary">Os acessos, cotas e registros financeiros já foram atualizados.</span>
+              <button type="button" className="btn btn-primary" onClick={onCompleted}>Concluir e atualizar painel</button>
+            </div>
+          ) : (
+            <div className="bcm-grid">
+              <div className="bcm-summary-panel">
+                <div className="bcm-summary-heading">Resumo da cobrança</div>
+                {config.kind === 'holding_batch' && (
+                  <div className="bcm-batch-list">
+                    {config.items.map((it) => (
+                      <div key={it.clinicId} className="bcm-batch-row">
+                        <span>{it.unitName}</span>
+                        <strong>{formatBrl(it.amountBrl)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {(config.kind === 'holding_pool' || config.kind === 'unit_topup') && !pixResult && (
+                  <label className="bcm-field">
+                    <span className="bcm-label">Valor da recarga (R$)</span>
+                    <input type="number" min={10} max={15000} step="10" className="input-premium" value={topupAmount} onChange={(e) => setTopupAmount(e.target.value)} />
+                  </label>
+                )}
+                {config.kind === 'holding_plan' && !config.isProrataUpgrade && !pixResult && (
+                  <label className="bcm-field">
+                    <span className="bcm-label">Cupom corporativo (opcional)</span>
+                    <input type="text" className="input-premium" placeholder="DOCTTE..." value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} />
+                  </label>
+                )}
+                <div className="bcm-summary-total tabular-nums"><span>Total</span><span>{formatBrl(meta.amountBrl)}</span></div>
+                <div className="bcm-helper-text" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <ShieldCheck size={14} /><span>Processamento criptografado via Mercado Pago</span>
                 </div>
-              )}
-              {(config.kind === 'holding_pool' || config.kind === 'unit_topup') && !pixResult && (
-                <label className="bcm-field">
-                  <span className="bcm-label">Valor da Recarga (R$)</span>
-                  <input type="number" min={10} max={15000} step="10" className="input-premium" value={topupAmount} onChange={(e) => setTopupAmount(e.target.value)} />
-                </label>
-              )}
-              {config.kind === 'holding_plan' && !config.isProrataUpgrade && !pixResult && (
-                <label className="bcm-field">
-                  <span className="bcm-label">Cupom Corporativo (opcional)</span>
-                  <input type="text" className="input-premium" placeholder="DOCTTE..." value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} />
-                </label>
-              )}
-              <div className="bcm-summary-total"><span>Total</span><span>{formatBrl(meta.amountBrl)}</span></div>
-              <div className="bcm-helper-text" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <ShieldCheck size={14} strokeWidth={1.75} /><span>Processamento criptografado via Mercado Pago</span>
+              </div>
+
+              <div className="bcm-form-panel">
+                {pixResult || pendingRedirect ? (
+                  <CheckoutPixResultView
+                    pixResult={pixResult}
+                    pendingRedirect={pendingRedirect}
+                    amountBrl={meta.amountBrl}
+                    copiedPix={copiedPix}
+                    checkingStatus={checkingStatus}
+                    onCopyPix={() => {
+                      navigator.clipboard.writeText(pixResult.qrCode);
+                      setCopiedPix(true);
+                      setTimeout(() => setCopiedPix(false), 2000);
+                    }}
+                    onManualCheck={handleManualCheck}
+                    onSwitchPaymentMethod={() => {
+                      setPixResult(null);
+                      setPendingRedirect(null);
+                      setErrorMsg('');
+                    }}
+                  />
+                ) : (
+                  <form onSubmit={handleSubmit} className="bcm-form-panel">
+                    <div className="bcm-methods-tabs">
+                      {!meta.recurringOnly && (
+                        <button type="button" className={`bcm-method-btn ${paymentMethod === 'pix' ? 'active' : ''}`} onClick={() => setPaymentMethod('pix')}>
+                          <QrCode size={13} /> Pix instantâneo
+                        </button>
+                      )}
+                      {!meta.pixOnly && (
+                        <>
+                          <button type="button" className={`bcm-method-btn ${paymentMethod === 'credit_card' ? 'active' : ''}`} onClick={() => setPaymentMethod('credit_card')}>
+                            <CreditCard size={13} /> Crédito
+                          </button>
+                          {meta.allowPixRecurring && (
+                            <button type="button" className={`bcm-method-btn ${paymentMethod === 'pix_recurring_mp' ? 'active' : ''}`} onClick={() => setPaymentMethod('pix_recurring_mp')}>
+                              <QrCode size={13} /> Pix Automático
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    <div className="bcm-row-2">
+                      <label className="bcm-field">
+                        <span className="bcm-label">Nome / Razão Social</span>
+                        <input type="text" required className="input-premium" value={payerName} onChange={(e) => setPayerName(e.target.value)} />
+                      </label>
+                      <label className="bcm-field">
+                        <span className="bcm-label">CPF ou CNPJ</span>
+                        <input type="text" required className="input-premium" value={payerDoc} onChange={(e) => setPayerDoc(formatDocumentCpfCnpj(e.target.value))} />
+                      </label>
+                    </div>
+
+                    <label className="bcm-field">
+                      <span className="bcm-label">E-mail de faturamento</span>
+                      <input type="email" required className="input-premium" value={payerEmail} onChange={(e) => setPayerEmail(e.target.value)} />
+                    </label>
+
+                    {paymentMethod === 'credit_card' && (
+                      <CheckoutCardFields
+                        cardNumber={cardNumber}
+                        cardExpiry={cardExpiry}
+                        cardCvc={cardCvc}
+                        cardHolder={cardHolder}
+                        installments={installments}
+                        allowInstallments={Boolean(meta.allowInstallments)}
+                        onChangeCardNumber={setCardNumber}
+                        onChangeCardExpiry={setCardExpiry}
+                        onChangeCardCvc={setCardCvc}
+                        onChangeCardHolder={setCardHolder}
+                        onChangeInstallments={setInstallments}
+                      />
+                    )}
+
+                    {errorMsg && <div className="bcm-error-box">{errorMsg}</div>}
+                    <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting ? 'Processando...' : isBindMode ? (config?.nextBillingDate ? 'Vincular recorrência' : `Vincular e ativar (${formatBrl(meta.amountBrl)})`) : `Confirmar ${formatBrl(meta.amountBrl)}`}
+                    </button>
+                  </form>
+                )}
               </div>
             </div>
-
-            <div className="bcm-form-panel">
-              {pixResult || pendingRedirect ? (
-                <CheckoutPixResultView
-                  pixResult={pixResult}
-                  pendingRedirect={pendingRedirect}
-                  amountBrl={meta.amountBrl}
-                  copiedPix={copiedPix}
-                  checkingStatus={checkingStatus}
-                  onCopyPix={() => {
-                    navigator.clipboard.writeText(pixResult.qrCode);
-                    setCopiedPix(true);
-                    setTimeout(() => setCopiedPix(false), 2000);
-                  }}
-                  onManualCheck={handleManualCheck}
-                  onSwitchPaymentMethod={() => {
-                    setPixResult(null);
-                    setPendingRedirect(null);
-                    setErrorMsg('');
-                  }}
-                />
-              ) : (
-                <form onSubmit={handleSubmit} className="bcm-form-panel">
-                  <div className="bcm-methods-tabs">
-                    {!meta.recurringOnly && (
-                      <button type="button" className={`bcm-method-btn ${paymentMethod === 'pix' ? 'active' : ''}`} onClick={() => setPaymentMethod('pix')}>
-                        <QrCode size={14} strokeWidth={1.75} /> Pix Instantâneo
-                      </button>
-                    )}
-                    {!meta.pixOnly && (
-                      <>
-                        <button type="button" className={`bcm-method-btn ${paymentMethod === 'credit_card' ? 'active' : ''}`} onClick={() => setPaymentMethod('credit_card')}>
-                          <CreditCard size={14} strokeWidth={1.75} /> Crédito
-                        </button>
-                        {meta.allowPixRecurring && (
-                          <button type="button" className={`bcm-method-btn ${paymentMethod === 'pix_recurring_mp' ? 'active' : ''}`} onClick={() => setPaymentMethod('pix_recurring_mp')}>
-                            <QrCode size={14} strokeWidth={1.75} /> Pix Automático
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-
-                  <div className="bcm-row-2">
-                    <label className="bcm-field">
-                      <span className="bcm-label">Nome / Razão Social</span>
-                      <input type="text" required className="input-premium" value={payerName} onChange={(e) => setPayerName(e.target.value)} />
-                    </label>
-                    <label className="bcm-field">
-                      <span className="bcm-label">CPF ou CNPJ</span>
-                      <input type="text" required className="input-premium" value={payerDoc} onChange={(e) => setPayerDoc(formatDocumentCpfCnpj(e.target.value))} />
-                    </label>
-                  </div>
-
-                  <label className="bcm-field">
-                    <span className="bcm-label">E-mail de Faturamento</span>
-                    <input type="email" required className="input-premium" value={payerEmail} onChange={(e) => setPayerEmail(e.target.value)} />
-                  </label>
-
-                  {paymentMethod === 'credit_card' && (
-                    <CheckoutCardFields
-                      cardNumber={cardNumber}
-                      cardExpiry={cardExpiry}
-                      cardCvc={cardCvc}
-                      cardHolder={cardHolder}
-                      installments={installments}
-                      allowInstallments={Boolean(meta.allowInstallments)}
-                      onChangeCardNumber={setCardNumber}
-                      onChangeCardExpiry={setCardExpiry}
-                      onChangeCardCvc={setCardCvc}
-                      onChangeCardHolder={setCardHolder}
-                      onChangeInstallments={setInstallments}
-                    />
-                  )}
-
-                  {errorMsg && <div className="bcm-error-box">{errorMsg}</div>}
-                  <button type="submit" className="btn btn-primary" disabled={submitting}>
-                    {submitting
-                      ? 'Processando...'
-                      : isBindMode
-                        ? config?.nextBillingDate
-                          ? 'Vincular Recorrência'
-                          : `Vincular e Ativar (${formatBrl(meta.amountBrl)})`
-                        : `Confirmar ${formatBrl(meta.amountBrl)}`}
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

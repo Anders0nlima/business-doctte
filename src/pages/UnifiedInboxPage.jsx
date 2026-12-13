@@ -7,7 +7,9 @@ import { mergeInboxItems } from '../utils/multiClinicHelpers';
 import ScheduleModal from '../components/inbox/ScheduleModal';
 import InboxLeadList from '../components/inbox/InboxLeadList';
 import InboxChatPane from '../components/inbox/InboxChatPane';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import PageHeader from '../components/common/PageHeader';
+import SelectDropdown from '../components/common/SelectDropdown';
+import PageSkeleton from '../components/common/PageSkeleton';
 import { toast } from 'sonner';
 
 export default function UnifiedInboxPage() {
@@ -101,58 +103,38 @@ export default function UnifiedInboxPage() {
     }
   };
 
-  if (loading) return <LoadingSpinner message="Carregando Caixa de Entrada Omnichannel..." />;
+  if (loading) return <PageSkeleton kpiCount={0} rowsCount={6} />;
 
   return (
-    <div style={{ height: 'calc(100vh - 100px)', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Top Header & Filter Controls */}
-      <div className="flex items-center justify-between" style={{ flexShrink: 0 }}>
-        <div>
-          <h1 className="text-xl font-bold text-primary">
-            Caixa de Entrada Unificada (Meta Inbox Central)
-          </h1>
-          <p className="text-xs text-muted">
-            Atendimento centralizado de WhatsApp e Leads de toda a rede
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Clinic filter dropdown */}
-          <select
+    <div style={{ height: 'calc(100vh - 104px)', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <PageHeader
+        title="Caixa de Entrada"
+        subtitle="Atendimento centralizado de WhatsApp e leads das unidades"
+        actions={
+          <SelectDropdown
             value={filterClinicId}
-            onChange={(e) => setFilterClinicId(e.target.value)}
-            style={{
-              fontSize: '0.75rem',
-              padding: '6px 12px',
-              border: '1px solid var(--border-light)',
-              borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-primary)',
-              color: 'var(--text-primary)',
-              fontWeight: 500,
-            }}
-          >
-            <option value="ALL">Todas as Clínicas ({inboxItems.length} conversas)</option>
-            {activeClinics.map((c) => (
-              <option key={c.clinic_id} value={c.clinic_id}>
-                {c.alias_name || c.clinic?.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+            onChange={setFilterClinicId}
+            ariaLabel="Filtrar conversas por clínica"
+            style={{ width: 'auto', minWidth: 220 }}
+            options={[
+              { value: 'ALL', label: `Todas as clínicas (${inboxItems.length})` },
+              ...activeClinics.map((c) => ({
+                value: c.clinic_id,
+                label: c.alias_name || c.clinic?.name,
+              })),
+            ]}
+          />
+        }
+      />
 
-      {/* 2-Pane Inbox View */}
       <div
-        className="card"
+        className="list-panel"
         style={{
           flex: 1,
-          padding: 0,
           display: 'flex',
-          overflow: 'hidden',
-          borderRadius: 'var(--radius-md)',
+          minHeight: 0,
         }}
       >
-        {/* Left Pane: Lead List Component */}
         <InboxLeadList
           leads={filteredLeads}
           selectedLead={selectedLead}
@@ -162,7 +144,6 @@ export default function UnifiedInboxPage() {
           getClinicName={getClinicName}
         />
 
-        {/* Right Pane: Conversation Details & Chat Component */}
         <InboxChatPane
           selectedLead={selectedLead}
           messages={messages}
@@ -176,7 +157,6 @@ export default function UnifiedInboxPage() {
         />
       </div>
 
-      {/* Appointment Scheduler Modal */}
       <ScheduleModal
         isOpen={scheduleModalOpen}
         onClose={() => setScheduleModalOpen(false)}

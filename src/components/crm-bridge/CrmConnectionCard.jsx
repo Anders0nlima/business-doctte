@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { Copy, Check, ShieldCheck, Building2 } from 'lucide-react';
+import { Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 
 /**
- * Componente exportável para ser exibido na tela de Configurações do CRM Doctte.
- * Mostra o Doctte Business ID (short_code ou UUID) e o PIN de pareamento da unidade.
+ * Componente exportável para exibir o Doctte Business ID e PIN de pareamento no CRM.
  */
 export default function CrmConnectionCard({ clinic }) {
   const [copiedCode, setCopiedCode] = useState(false);
@@ -28,108 +27,62 @@ export default function CrmConnectionCard({ clinic }) {
 
   return (
     <div className="card" style={{ maxWidth: 560 }}>
-      <div className="flex items-center gap-2 mb-2">
-        <Building2 style={{ width: 18, height: 18, color: 'var(--text-primary)' }} strokeWidth={1.5} />
-        <h4 className="font-bold text-primary" style={{ fontSize: '0.9375rem' }}>
-          Vincular ao Business Doctte (Suite de Negócios)
-        </h4>
-      </div>
-      <p className="text-xs text-muted mb-4">
-        Utilize as credenciais abaixo para conectar esta clínica à sua Holding, Grupo Médico ou Central de Atendimento no <strong>Business Doctte</strong>.
+      <h4 className="font-semibold text-primary" style={{ fontSize: 'var(--font-size-md)', marginBottom: 4 }}>
+        Vincular ao Business Doctte
+      </h4>
+      <p className="text-xs text-muted" style={{ marginBottom: 16 }}>
+        Compartilhe o ID e o PIN abaixo com os gestores autorizados da sua holding.
       </p>
 
       <div
-        className="grid grid-cols-2 gap-4 mb-3"
+        className="grid grid-cols-2 gap-4"
         style={{
-          backgroundColor: 'var(--bg-secondary)',
-          border: '1px solid var(--border-light)',
-          borderRadius: 'var(--radius-sm)',
-          padding: 16,
+          padding: '14px 0',
+          borderTop: '1px solid var(--border-subtle)',
+          borderBottom: '1px solid var(--border-subtle)',
         }}
       >
         <div>
-          <span
-            className="text-xs text-muted font-semibold"
-            style={{ display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 4 }}
-          >
-            Seu Doctte Business ID
+          <span className="text-xs text-muted font-medium" style={{ display: 'block', marginBottom: 4 }}>
+            Doctte Business ID
           </span>
           <div className="flex items-center gap-2">
-            <span
-              style={{
-                fontFamily: 'monospace',
-                fontSize: '0.875rem',
-                fontWeight: 700,
-                color: 'var(--text-primary)',
-                backgroundColor: 'var(--bg-primary)',
-                padding: '4px 8px',
-                border: '1px solid var(--border-light)',
-                borderRadius: 'var(--radius-sm)',
-              }}
-            >
+            <span style={{ fontFamily: 'monospace', fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)' }}>
               {shortCode}
             </span>
             <button
               type="button"
               onClick={() => copyToClipboard(shortCode, 'code')}
-              className="btn btn-ghost"
-              style={{ padding: 6 }}
+              className="btn btn-ghost btn-sm"
               title="Copiar ID"
             >
-              {copiedCode ? (
-                <Check style={{ width: 15, height: 15, color: 'var(--success)' }} />
-              ) : (
-                <Copy style={{ width: 15, height: 15 }} />
-              )}
+              {copiedCode ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
             </button>
           </div>
         </div>
 
         <div>
-          <span
-            className="text-xs text-muted font-semibold"
-            style={{ display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 4 }}
-          >
-            PIN de Pareamento Seguro
+          <span className="text-xs text-muted font-medium" style={{ display: 'block', marginBottom: 4 }}>
+            PIN de pareamento
           </span>
           <div className="flex items-center gap-2">
-            <span
-              style={{
-                fontFamily: 'monospace',
-                fontSize: '0.875rem',
-                fontWeight: 700,
-                color: 'var(--text-primary)',
-                backgroundColor: 'var(--bg-primary)',
-                padding: '4px 8px',
-                border: '1px solid var(--border-light)',
-                borderRadius: 'var(--radius-sm)',
-                letterSpacing: '0.08em',
-              }}
-            >
+            <span style={{ fontFamily: 'monospace', fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '0.08em' }}>
               {pin}
             </span>
             <button
               type="button"
               onClick={() => copyToClipboard(pin, 'pin')}
-              className="btn btn-ghost"
-              style={{ padding: 6 }}
+              className="btn btn-ghost btn-sm"
               title="Copiar PIN"
             >
-              {copiedPin ? (
-                <Check style={{ width: 15, height: 15, color: 'var(--success)' }} />
-              ) : (
-                <Copy style={{ width: 15, height: 15 }} />
-              )}
+              {copiedPin ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
             </button>
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 text-xs text-muted">
-        <ShieldCheck style={{ width: 15, height: 15, color: 'var(--accent-primary)', flexShrink: 0 }} />
-        <span>
-          O compartilhamento concede acesso consolidado aos gestores corporativos autorizados por você.
-        </span>
+      <div className="text-xs text-muted" style={{ marginTop: 12 }}>
+        O vínculo libera visão consolidada apenas conforme os escopos autorizados.
       </div>
     </div>
   );

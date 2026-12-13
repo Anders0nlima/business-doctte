@@ -9,6 +9,7 @@ import BusinessLayout from './components/layout/BusinessLayout';
 import DashboardPage from './pages/DashboardPage';
 import UnifiedInboxPage from './pages/UnifiedInboxPage';
 import MarketingHubPage from './pages/MarketingHubPage';
+import MediaHubPage from './pages/MediaHubPage';
 import FinancialDREPage from './pages/FinancialDREPage';
 import CrossClinicHubPage from './pages/CrossClinicHubPage';
 import VirtualQueueHubPage from './pages/VirtualQueueHubPage';
@@ -59,12 +60,22 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+const TOASTER_OPTIONS = {
+  style: {
+    background: '#ffffff',
+    color: '#0f172a',
+    border: '1px solid #e2e8f0',
+    boxShadow: '0 10px 18px -4px rgba(15, 23, 42, 0.08)',
+    fontSize: '0.8125rem',
+  },
+};
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BusinessAuthProvider>
         <BrandingProvider>
-          <Toaster position="top-right" richColors closeButton />
+          <Toaster position="bottom-right" closeButton toastOptions={TOASTER_OPTIONS} />
           <BrowserRouter
             future={{
               v7_startTransition: true,
@@ -93,6 +104,7 @@ export default function App() {
                 <Route index element={<DashboardPage />} />
                 <Route path="inbox" element={<UnifiedInboxPage />} />
                 <Route path="marketing" element={<MarketingHubPage />} />
+                <Route path="media-hub" element={<MediaHubPage />} />
                 <Route path="dre" element={<FinancialDREPage />} />
                 <Route path="virtual-queue" element={<VirtualQueueHubPage />} />
                 <Route path="cross-clinic" element={<CrossClinicHubPage />} />
